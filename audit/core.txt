@@ -1,0 +1,68 @@
+inductive MuMALL.Provable : MuMALL.Sequent → Prop
+number of parameters: 0
+constructors:
+MuMALL.Provable.ax : ∀ (A : MuMALL.Closed), MuMALL.Provable [A, MuMALL.Formula.dual A]
+MuMALL.Provable.cut : ∀ {Γ Δ : MuMALL.Sequent} {A : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [A]) → MuMALL.Provable (Δ ++ [MuMALL.Formula.dual A]) → MuMALL.Provable (Γ ++ Δ)
+MuMALL.Provable.exchange : ∀ {Γ Δ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [B, A] ++ Δ) → MuMALL.Provable (Γ ++ [A, B] ++ Δ)
+MuMALL.Provable.par : ∀ {Γ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [A, B]) → MuMALL.Provable (Γ ++ [MuMALL.Formula.par A B])
+MuMALL.Provable.tensor : ∀ {Γ Δ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [A]) → MuMALL.Provable (Δ ++ [B]) → MuMALL.Provable (Γ ++ Δ ++ [MuMALL.Formula.tensor A B])
+MuMALL.Provable.plusLeft : ∀ {Γ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [A]) → MuMALL.Provable (Γ ++ [MuMALL.Formula.plus A B])
+MuMALL.Provable.plusRight : ∀ {Γ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [B]) → MuMALL.Provable (Γ ++ [MuMALL.Formula.plus A B])
+MuMALL.Provable.with : ∀ {Γ : MuMALL.Sequent} {A B : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [A]) → MuMALL.Provable (Γ ++ [B]) → MuMALL.Provable (Γ ++ [MuMALL.Formula.with A B])
+MuMALL.Provable.one : MuMALL.Provable [MuMALL.Formula.one]
+MuMALL.Provable.bot : ∀ {Γ : MuMALL.Sequent}, MuMALL.Provable Γ → MuMALL.Provable (Γ ++ [MuMALL.Formula.bot])
+MuMALL.Provable.top : ∀ (Γ : MuMALL.Sequent), MuMALL.Provable (Γ ++ [MuMALL.Formula.top])
+MuMALL.Provable.mu : ∀ {Γ : MuMALL.Sequent} {body : MuMALL.Formula 1},
+  MuMALL.Provable (Γ ++ [body.instantiate body.mu]) → MuMALL.Provable (Γ ++ [body.mu])
+MuMALL.Provable.coinduction : ∀ {Γ : MuMALL.Sequent} {body : MuMALL.Formula 1} {C : MuMALL.Closed},
+  MuMALL.Provable (Γ ++ [C]) →
+    MuMALL.Provable [MuMALL.Formula.dual C, body.instantiate C] → MuMALL.Provable (Γ ++ [body.nu])
+def MuMALL.CyclicProvable : MuMALL.Sequent → Prop :=
+fun Γ => ∃ t, t.root.conclusion = Γ ∧ t.Regular ∧ t.Progressing
+def MuMALL.Preproof.Regular : MuMALL.Preproof → Prop :=
+fun t =>
+  ∃ samples,
+    ∀ (u : List Nat) (r : MuMALL.RuleInstance),
+      t.node u = some r → ∃ v, v ∈ samples ∧ t.node v = some r ∧ t.subtree u = t.subtree v
+def MuMALL.Preproof.Progressing : MuMALL.Preproof → Prop :=
+fun t => ∀ (b : t.Branch), ∃ k τ, τ.Progressing
+def MuMALL.Preproof.Thread.Progressing : {t : MuMALL.Preproof} →
+  {b : t.Branch} → {k : Nat} → MuMALL.Preproof.Thread b k → Prop :=
+fun {t} {b} {k} τ =>
+  τ.infinitelyPrincipal ∧
+    ∃ a,
+      τ.recurring a ∧
+        MuMALL.Formula.binder a = some MuMALL.Trace.Binder.greatest ∧
+          ∀ (c : MuMALL.Closed), τ.recurring c → MuMALL.Formula.ClosedBelow a c
+def MuMALL.CutFreeTranslation : Prop :=
+∀ (Γ : MuMALL.Sequent), MuMALL.CutFreeCyclicProvable Γ → MuMALL.Provable Γ
+def MuMALL.CyclicToInductive : Prop :=
+∀ (Γ : MuMALL.Sequent), MuMALL.CyclicProvable Γ → MuMALL.Provable Γ
+MuMALL.cyclicToInductive_of_determinization : MuMALL.FiniteBuchiDeterminization → MuMALL.CyclicToInductive
+MuMALL.FiniteBuchiDeterminization : Prop
+'MuMALL.Formula.dual_instantiate' depends on axioms: [propext, Quot.sound]
+'MuMALL.Preproof.canonical_unfold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Preproof.Thread.progressing_iff_sizeTest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Profile.exists_nba' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Monitor.Muller.accepts_toDPA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.HES.exactFreeze' depends on axioms: [propext]
+'MuMALL.Profile.StateCatalogue.solve_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Persistence.persistence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Formula.mask_instantiate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Profile.equation_raw_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Profile.one_le_fullValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Profile.bound_initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.TransferArena.closed_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.TransferArena.Context.roleValue_individual_negative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.TransferArena.Context.roleValue_individual_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.Profile.uniformTransfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.cutNormalization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.exists_cutFree_separator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MuMALL.cyclicToInductive_of_determinization' depends on axioms: [propext, Classical.choice, Quot.sound]

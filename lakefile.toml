@@ -1,0 +1,6 @@
+name = "mumall"
+version = "0.1.0"
+defaultTargets = ["MuMALL"]
+
+[[lean_lib]]
+name = "MuMALL"

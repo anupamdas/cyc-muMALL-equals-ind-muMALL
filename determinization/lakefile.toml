@@ -1,0 +1,18 @@
+name = "mumall_determinization"
+version = "0.1.0"
+defaultTargets = ["Determinization", "ConcreteMonitor"]
+
+[[require]]
+name = "mumall"
+path = ".."
+
+[[require]]
+name = "AutomataTheory"
+git = "https://github.com/ctchou/AutomataTheory.git"
+rev = "f196548710ce1ba8e7d4aa73b1cf846248ecfcb8"
+
+[[lean_lib]]
+name = "Determinization"
+
+[[lean_lib]]
+name = "ConcreteMonitor"

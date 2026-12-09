@@ -1,0 +1,399 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=26mm,right=26mm,top=22.5mm,bottom=21.5mm,headheight=15pt,headsep=9mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,graphicx,microtype}
+\usepackage{array,booktabs,xcolor,fancyhdr,accsupp,needspace}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+\definecolor{linkblue}{RGB}{32,65,88}
+\newcommand{\parglyph}[2]{\rotatebox[origin=c]{180}{$#1\&$}}
+\newcommand{\parr}{\mathbin{\BeginAccSupp{method=hex,unicode,ActualText=214B}\mathpalette\parglyph{}\EndAccSupp{}}}
+\newcommand{\with}{\mathbin{\&}}
+\newcommand{\Par}{\operatorname{par}}
+\newcommand{\Sub}{\operatorname{Sub}}
+\newcommand{\ind}{\mu\mathsf{MALL}_{\mathrm{ind}}}
+\newcommand{\cyc}{\mu\mathsf{MALL}^{\omega}}
+\newcommand{\vdI}{\vdash_{\mathrm{ind}}}
+\newcommand{\vdR}{\vdash_{\mathrm{reg}}}
+\newcommand{\vdC}{\vdash_{\mathrm{reg}}^{\mathrm{cf}}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\phead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{definition}[theorem]{Definition}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Cyclic and inductive proofs}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{1.2pt plus .35pt minus .35pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+\newcommand{\preparationcredit}{Prepared for Anupam Das by ChatGPT}
+\hypersetup{pdftitle={Cyclic and inductive proofs in propositional muMALL},
+  pdfauthor={\preparationcredit},
+  pdfsubject={Equiprovability of cyclic and inductive proofs, with a commentary on the Lean formalization},
+  pdfdisplaydoctitle=true,bookmarksopen=true}
+\begin{document}
+\thispagestyle{plain}
+
+\begin{center}
+{\LARGE\bfseries Cyclic and inductive proofs\\[2pt]
+in propositional $\mu$MALL\par}
+\vspace{6pt}
+{\normalsize \preparationcredit\par}
+\vspace{4pt}
+{\small 18 November 2026}
+\end{center}
+
+\begin{abstract}
+Every cyclic proof yields a finite inductive proof of the same sequent. We first absorb the finitely many cut formulas of a regular proof into one dischargeable formula. For a cut-free proof we then associate a formula to each set of marked occurrences in a rooted subproof. The formula for the full root sequent is provable. The main argument bounds it by the par of the marked occurrences. The coinvariants come from returns of equal rooted subproofs. See \hyperref[sec:lean]{\mbox{Section~\ref*{sec:lean} on page~\pageref*{sec:lean}}} for the Lean mechanization.
+\end{abstract}
+
+\section{The statement and the obstacle}\label{sec:statement}
+
+The one-sided propositional calculi use units, exchange, general identity and cut~\cite[\S3.1]{dds}. Formulas are closed in the fixed-point variables and may contain propositional atoms and their linear duals. The grammar makes every fixed-point body positive in its bound variable. In $\cyc$, both fixed points have an unfolding rule. In $\ind$, the greatest fixed point has the coinduction rule
+\[
+ \frac{\vdash\Gamma,C\qquad \vdash C^\perp,E(C)}{\vdash\Gamma,\nu x.E(x)} .
+\]
+Write $\vdR\Gamma$ for regular provability, $\vdC\Gamma$ when the regular proof is cut-free, and $\vdI\Gamma$ for finitary provability in $\ind$. Write $U\le V$ for $\vdI U^\perp,V$ and $U\simeq V$ for mutual entailment. The par of a list, $\Par(\Gamma)$, is folded with unit $\bot$.
+
+\begin{theorem}\label{thm:main}
+For every sequent $\Gamma$, $\vdR\Gamma$ if and only if $\vdI\Gamma$.
+\end{theorem}
+
+We prove $\vdR\Gamma\Rightarrow\vdI\Gamma$. Das, De and Saurin (DDS) give the converse by simulating the coinduction rule~\cite[Fig.~4]{dds}. Their recurring sequent expresses $C\le\nu x.E(x)$. Lifting it through $E$ by functoriality lets one compose with $C\le E(C)$ and unfold the greatest fixed point.
+
+A preproof is a possibly infinite tree of rule instances. Its nodes remember the positions of the premises and the immediate ancestry of formula occurrences. For an address $u$ in a tree $\pi$, write $\pi|_u$ for the whole subproof rooted at $u$. Regularity means that $\Sub(\pi)=\{\pi|_u:u\text{ occurs in }\pi\}$ is finite. On a branch a thread follows occurrences through successive premise steps and may start at any finite depth. It progresses if it is principal infinitely often and the smallest formula recurring on it, in the syntactic subformula order, is a $\nu$-formula. A preproof is progressing if every infinite branch has a progressing thread. A cyclic proof is a regular progressing preproof.
+
+\begin{example}\label{ex:two}
+Put $G=\nu x.x$. Start from $\vdash G,G\with G$ and take the two premises of $\with$. In the first premise unfold the descendant of the principal formula forever. In the second unfold the side occurrence forever. Exchange can put the chosen occurrence in principal position. Both premises read $\vdash G,G$, yet distinct root occurrences witness progress on the two branches. Neither root occurrence works on both.
+\end{example}
+
+We therefore mark a \emph{set} of occurrences. To build its formula we use both the division of resources at multiplicative rules and the language of branches admitting a progressing thread from the set. With the whole endsequent marked and every unfolding available, we shall obtain
+\begin{equation}\label{eq:goal}
+                1\ \le\ K_{\varnothing}(\pi,\mathrm{full})\ \le\ \Par(\Gamma).
+\end{equation}
+\clearpage
+\section{Removing cuts from a potential witness}\label{sec:cuts}
+
+A separator is a sequent $\Gamma$ satisfying $\vdR\Gamma$ and $\nvdash_{\mathrm{ind}}\Gamma$.
+
+\begin{proposition}\label{prop:cut}
+If $\vdR\Gamma$, some sequent $\Delta$ satisfies $\vdC\Delta$ and
+$(\vdI\Delta\Rightarrow\vdI\Gamma)$. Consequently, a separator would yield a separator with a cut-free regular proof.
+\end{proposition}
+
+\begin{proof}
+Let $\pi$ be the given regular proof. Its cut formulas form a finite set $\mathcal A$, since they are determined by the root rules of members of $\Sub(\pi)$. Using the fixed-point encoding of the exponential~\cite[\S5.1]{dds}, put
+\[
+ J=\bigoplus_{A\in\mathcal A}(A\otimes A^\perp),\qquad
+ Q=\mu x.\bigl(\bot\oplus(J\oplus(x\parr x))\bigr).
+\]
+An empty join is $0$. Reading rules from conclusion to premises, one $Q$ can be discarded, opened into any $A\otimes A^\perp$, or split into two copies of $Q$. Unfold once and select the relevant summand, then use the $\bot$ or par rule when needed.
+
+Adjoin a $Q$ to every old sequent. At an old tensor split it so that each premise receives one copy. At an old cut on $A$, split it twice and open one of the resulting three copies into $A\otimes A^\perp$. Tensor now yields the two original cut premises, each carrying a $Q$. Discard $Q$ at a leaf and carry it as a side occurrence through the other rules. Insert exchange as required. Each replacement is a finite derivation with one hole at each old premise position. There are finitely many such fragments, and the completed subproof at a point in one is determined by the old rooted subproof and the point. The expansion is therefore regular. An infinite branch crosses infinitely many fragment boundaries and contracts to an old branch. Lift an old progressing thread from the boundary where it starts. Side occurrences pass through the administrative rules unchanged, and each old logical principal step is retained on its lifted track. At an old cut only the side occurrences continue. A thread beginning at an exposed cut formula can start at the corresponding premise boundary. Thus the lift has the same recurrent formulas and still takes infinitely many principal steps.
+
+This proves $\vdC\Gamma,Q$. For discharge, $\vdI J^\perp$ follows from the identities for the $A$'s, par and $\with$. For the dual of $Q$, the formula $1$ satisfies
+\[
+ 1\le 1\with\bigl(J^\perp\with(1\otimes1)\bigr).
+\]
+Coinduction gives $1\le Q^\perp$, hence $\vdI Q^\perp$. A finitary cut discharges $Q$ from $\Gamma,Q$.
+\end{proof}
+
+The change of endsequent matters. DDS exhibit $\nu x.(x\parr x)$ with a regular proof using cuts, whereas its cut-free unfoldings have unbounded sequent width~\cite[\S3.3]{dds}. From here to Section~\ref{sec:lean} we fix a \emph{cut-free} regular proof $\pi$. Every premise occurrence then has a parent in the conclusion, so any branch witness can be extended back to the full root sequent.
+
+\section{A formula for marked occurrences}\label{sec:profile}
+
+Write $s=(t,S)$ for a rooted subproof $t\in\Sub(\pi)$ with a set $S$ of distinguished slots in its endsequent. If an inference is followed into its $i$th premise, each slot of that premise has a unique parent, so the descendants of $S$ are determined. At a par, for instance, a marked principal occurrence contributes both operands. At a tensor it contributes the operand belonging to the chosen premise. The two premise positions are distinct even when they carry equal rooted subproofs.
+
+\phead{Stopping at some unfoldings.}
+Let $\mathcal F$ be the finite set of \emph{closed formulas} unfolded in $\pi$. Choose $B\subseteq\mathcal F$ and a closed formula $\beta_b$ for each $b\in B$. When tracing descendants, block the principal step at an unfolding of $b\in B$. This drops the body occurrence from the transported set and leaves the descendants of its other slots intact. Let $L_B(t,S)$ be the set of infinite branches from $t$ that have a progressing thread starting in $S$ and crossing no blocked principal step.
+
+The same assignment acts on syntax. Compare subterms up to bound-variable renaming. Define $M_B$ by replacing a subterm equal to a closed $b\in B$ by $\beta_b$, stopping the traversal at that match. Recurse elsewhere, also under binders, with capture avoidance. The inserted formulas are opaque. If $F_j$ is the formula at slot $j$, put
+\[
+ D_B(t,S)=\Par\bigl((M_B(F_j))_{j\in S}\bigr).
+\]
+We suppress $\beta$ in subscripts when the assignment is understood. It affects $D_B$ and the formula constructed below. The branch language depends only on the blocked keys.
+
+\begin{lemma}\label{lem:test}
+On an infinitely principal thread, a recurrently unfolded formula of minimum size is the smallest recurrent formula. Consequently $L_B(t,S)$ is recognized, on the legal branches from $t$, by a finite deterministic parity word automaton.
+\end{lemma}
+
+\begin{proof}
+Between unfoldings every principal step strictly decreases the size of the formula being followed. Thus an infinitely principal thread unfolds infinitely often. Finiteness gives a recurrent unfolding $g$ of minimum size and a tail on which every unfolding has size at least $|g|$.
+
+On this tail, occurrence of $g$ as a subformula propagates \emph{backwards} through a thread step. This is immediate at a side step and at a connective. At an unfolding of $b=\eta x.E$, any closed subformula of $E[b/x]$ of size at most $|b|$ either lies inside an inserted $b$ or already occurs in $E$. A subterm properly enclosing an inserted copy is larger than $b$. Hence, if the child contains $g$, the parent contains $g$. Looking forward to the next unfolding of $g$ now shows that every formula on the tail contains $g$. This proves the first assertion, including uniqueness of the minimum.
+
+For the second, read the successive pairs consisting of a rooted subproof and a premise position. A nondeterministic automaton follows one surviving slot from $S$. It guesses a greatest binder $g$ and a point after which every unfolding \emph{on this thread} has size at least $|g|$. Its B\"uchi condition requires infinitely many unfoldings of $g$ on the thread. The first part proves that this recognizes precisely the required language. All choices range over finite sets. Apply B\"uchi-to-parity determinization~\cite{piterman}, with the convention that the least recurrent priority is even on an accepting run.
+\end{proof}
+
+\phead{The equations.}
+Choose such a test for each start $(t,S)$ and each blocking stage. While following this start, propagate both the marks and the actual state of its chosen test to each premise. A fresh start initializes its own test. The undecorated rooted subproof together with this finite information determines the decorated rooted subproof. Introduce a variable for each distinct decorated subproof. Give it the priority of its test state. In a nonempty group write $Y_i$ for the component at premise $i$ with its \emph{inherited} state, interpreting an empty successor as $\bot$. The right-hand sides are
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Root rule & Principal in $S$ & Principal outside $S$\\
+\midrule
+$\otimes$ & $Y_1\otimes Y_2$ & $Y_1\parr Y_2$\\
+$\with$ & $Y_1\with Y_2$ & $Y_1\oplus Y_2$\\
+Unfold $b\in B$ & $\beta_b\parr Y_1$ & $Y_1$\\
+Other unary rule, including exchange & \multicolumn{2}{c}{$Y_1$}\\
+Nullary rule & \multicolumn{2}{c}{$D_B(t,S)$}\\
+\bottomrule
+\end{tabular}
+\end{center}
+For an empty group the right-hand side is always $\bot$. At a tensor the group owning the principal rebuilds the tensor. Every other group distributes its context across the premises and combines its pieces by par. At $\with$ the side context occurs in both premises. Its profile uses $\oplus$, so that either premise's piece can be injected into the same context at the conclusion.
+
+Interpret the equations in the proof order modulo $\simeq$. Here $\with$ and $\oplus$ are finite meets and joins. Positivity gives monotonicity in the parameters, and the coinduction rule and its dual supply the fixed points of formula-definable operators. Bind by increasing priority, outermost first. An even priority is a simultaneous $\nu$-block and an odd priority a simultaneous $\mu$-block. More explicitly, solve the inner equations as functions of the outer variables, take the indicated outer fixed point, and substitute its value back. Each component is an ordinary formula. For two least equations $x=f(x,y)$ and $y=h(x,y)$, put $b(x)=\mu y.h(x,y)$ and $a=\mu x.f(x,b(x))$. Then $(a,b(a))$ is fixed. For any pre-fixed pair $(u,v)$, first $b(u)\le v$, then $a\le u$, and hence $b(a)\le v$. This is Beki\'c elimination. Its dual and iteration give every finite homogeneous block, including freedom to order the coordinates within one block. Write $K_B(t,S)$ for the component at the designated start.
+
+\phead{Example~\ref{ex:two} revisited.}
+With no unfoldings blocked, a test can read the first premise choice and then stay even or odd. Write $T=\nu z.z$ and $Z=\mu z.z$. On each of the two unary tails the continuing equations are aliases, so their values are $T$ on an accepting tail and $Z$ on a rejecting one. Mark only the side occurrence. It progresses on the second branch, giving $Z\oplus T$ at the root. Mark only the principal occurrence. Its descendant progresses on the first branch, giving $T\with Z$. The same two tail values are assembled differently because the marked occurrence has a different role in the rule.
+
+\begin{lemma}[The full group]\label{lem:full}
+With $B=\varnothing$, one can choose the test at $(\pi,\mathrm{full})$ so that $1\le K_\varnothing(\pi,\mathrm{full})$.
+\end{lemma}
+
+\begin{proof}
+Full marks stay full on each cut-free premise step. A witness starting later on a branch extends to the root along its finite ancestry, without changing progress. Every legal infinite branch from this start is therefore accepted. Choose the constant even test. Its reachable equations form one greatest block. The tuple assigning $1$ everywhere is post-fixed. The binary inequalities are $1\le1\otimes1$ and $1\le1\with1$. Unary equations pass $1$ on, and a full leaf has a provable par obtained from its nullary inference. Simultaneous coinduction yields the claim.
+\end{proof}
+
+\section{Bounding the marked formula}\label{sec:bound}
+
+Order the distinct members of $\mathcal F$ by nondecreasing syntactic size, breaking ties arbitrarily. Let $B$ range over the prefixes of this order. If $\mathcal F$ is empty, an infinite branch could have no progressing thread by Lemma~\ref{lem:test}. The finitely branching tree is then finite and already gives a finitary proof. Henceforth $\mathcal F$ is nonempty. Choose the test of Lemma~\ref{lem:full} at its start and constant odd tests when all unfoldings are blocked. All other starts use any correct tests from Lemma~\ref{lem:test}.
+
+\begin{proposition}[Upper bound]\label{prop:bound}
+For every prefix $B$, every assignment of closed formulas to its members, and every marked start $s=(t,S)$,
+\begin{equation}\label{eq:bound}
+                             K_B(s)\ \le\ D_B(s).
+\end{equation}
+\end{proposition}
+
+The next step preserves \eqref{eq:bound} for \emph{all} assignments. Suppose the next binder is $a=\eta x.E$ and write $B'=B\cup\{a\}$. Put
+\[
+                  f(P)=M_B(E)[P/x],\qquad A=M_B(a)=\eta x.M_B(E).
+\]
+Thus $A\simeq f(A)$. A choice $P$ for $a$ extends the assignment from $B$ to $B'$. Write $K_{B',P}$ and $D_{B',P}$ to show that choice. Let $\mathcal U_a$ consist of the pointed premises of all unfoldings of $a$ in $\pi$. A point here is the singleton containing the body occurrence $E[a/x]$. Even if this rule fires infinitely often, $\mathcal U_a$ is finite.
+
+\begin{lemma}[One-step comparison]\label{lem:transfer}
+Suppose $A\le P$. For $u\in\mathcal U_a$, set
+\[
+ V_u=
+ \begin{cases}
+     K_{B',P}(u) & \text{if }a\text{ is a least fixed point},\\
+     K_B(u)      & \text{if }a\text{ is a greatest fixed point}.
+ \end{cases}
+\]
+If $V_u\le P$ for every $u\in\mathcal U_a$, then
+$K_B(s)\le K_{B',P}(s)$ for every marked start $s$.
+\end{lemma}
+
+The two clauses specify which formula may be cut against $P$ at a newly blocked body. Sections~\ref{sec:comparison} and~\ref{sec:persistence} prove the lemma. We first use it to see how the coinvariant for $a$ is found.
+
+\begin{proof}[Proof of Proposition~\ref{prop:bound}]
+Induct on $|\mathcal F\setminus B|$, keeping the assignment universally quantified.
+
+\phead{All unfoldings blocked.}
+The constant odd test is correct since every surviving thread has only finitely many principal steps. Its equations form a least block. The tuple of raw values $D_B$ is pre-fixed. At a marked blocked unfolding the parent consists of $\beta_b$ and the remaining side formulas. At an unmarked unfolding the selected side formulas agree. At a marked tensor, with side parts $L,R$ and operands $U,W$, the local inequality is
+\[
+       (L\parr U)\otimes(R\parr W)\ \le\
+                   L\parr R\parr(U\otimes W).
+\]
+It is derived by tensor with the prescribed split and identities. At a marked $\with$ use
+$(L\parr U)\with(L\parr W)\simeq L\parr(U\with W)$, since $L\parr-$ is a right adjoint. For an unmarked tensor the side slots split by premise. For an unmarked $\with$ the two side contexts coincide, so $L\oplus L\le L$. At par, exchange and $\bot$ use the par laws, and at $\oplus$ use the indicated injection if its principal is marked. Leaves and empty groups have their defining values. Simultaneous induction gives \eqref{eq:bound}.
+
+\phead{The substitution identities.}
+With $a$ assigned $P$ one has
+\begin{equation}\label{eq:mask}
+       M_{B',P}(E[a/x])=f(P),\qquad
+       M_{B',A}(F)=M_B(F).
+\end{equation}
+For the first identity each inserted $a$ is replaced at its root. A subterm properly enclosing an inserted copy is larger than $a$ and matches no key in $B'$. A match disjoint from the inserted copies was already present in $E$, which is smaller than $a$. The second identity follows from the top-down definition, since the value at a new match is precisely $M_B(a)$. Raw values are monotone in the assignment by positivity. In particular, $D_{B',A}\simeq D_B$, and at every body start $u$ one has $D_{B',P}(u)\simeq f(P)$ by the par-unit law.
+
+\phead{The least case.}
+Take $P=A$. The induction hypothesis at the longer prefix gives, for every $u\in\mathcal U_a$,
+\[
+                V_u=K_{B',A}(u)\le D_{B',A}(u)\simeq f(A)\simeq A .
+\]
+Lemma~\ref{lem:transfer} now gives $K_B(s)\le K_{B',A}(s)\le D_{B',A}(s)\simeq D_B(s)$.
+
+\phead{The greatest case.}
+Use the old body values themselves to build the candidate
+\[
+                    P=A\oplus\bigoplus_{u\in\mathcal U_a}K_B(u).
+\]
+All hypotheses of Lemma~\ref{lem:transfer} hold by injection. Apply it first \emph{at the body starts}. Using the induction hypothesis at $B'$ with this $P$ gives
+\[
+                K_B(u)\le K_{B',P}(u)\le D_{B',P}(u)\simeq f(P).
+\]
+The remaining summand also lies below $f(P)$ because $A\simeq f(A)\le f(P)$. Thus $P\le f(P)$ and coinduction gives $P\le A=\nu x.M_B(E)$. We have obtained $P\simeq A$. Applying comparison and the induction hypothesis at the original start yields $K_B(s)\le D_{B',P}(s)\simeq D_B(s)$. The use of the old values in $P$ is legitimate. They are already defined formulas, and the induction hypothesis at the longer prefix holds for every proposed value of $P$.
+\end{proof}
+
+\begin{proof}[Conclusion of Theorem~\ref{thm:main}, given Lemma~\ref{lem:transfer}]
+Apply the upper bound with $B=\varnothing$ and all root occurrences marked. Lemma~\ref{lem:full} supplies the other half of \eqref{eq:goal}. Cut with $\vdI 1$ to prove $\Par(\Gamma)$, then cut with $\vdI\Par(\Gamma)^\perp,\Gamma$, obtained by tensoring identities and the unit. This gives $\vdI\Gamma$. Proposition~\ref{prop:cut} extends the conclusion to regular proofs with cuts.
+\end{proof}
+
+\Needspace{7\baselineskip}
+\section{Proving the one-step comparison}\label{sec:comparison}
+
+We have to derive $\vdI K_B(s)^\perp,K_{B',P}(s)$. Follow the same underlying proof from its two sides. On the left, one \emph{old} group carries all the marks surviving $B$. On the right, keep a partition of those marks into nonempty groups. Each group has its own start and test, and follows either the old policy $B$ or the new policy $B'$. Initially there is one right-hand group, using the new policy. A group carried into the next premise keeps its test state after reading that step. The negative side uses the De Morgan dual of its old equations, reversing every fixed-point sign. Its accepting parity is therefore the complement of the old test's parity.
+
+\phead{Where a group is born.}
+Consider an unfolding of $a$ whose principal belongs to a right-hand group following $B'$. The old left-hand group follows the body. The right-hand group emits $P$ and continues on the rest of its marks. To retain a partition, start another right-hand group at the body singleton $u$. Give it policy $B'$ if $a$ is least and $B$ if $a$ is greatest. Its value at this fresh entry is exactly $V_u$. At a step already blocked on both sides, the left-hand group and the unique right-hand owner drop the same body. At all other steps take ordinary descendants in each premise. A continuing group can shrink. If it becomes empty, its remaining contribution is the par unit.
+
+Each premise edge records which groups continue on that edge. We may give the groups finite names because they are disjoint and the sequent widths in $\pi$ are bounded. Retain the names of continuing groups, and choose an available name for a newborn group according to a fixed order. Record its initial test and state. A name used again after a group has died starts a new run. This prescription, including the negative test, is a finite decoration of the original tree.
+
+\phead{The local sequent inference.}
+At each node take the dual old component and all current positive components as a one-sided sequent. Each equation uses only its own continuing premise components. The local inference must work for \emph{arbitrary} values of these components, because they will later be varied in the coinduction argument. A newborn premise component has its prescribed, exact value. At the birth just described the relevant inference is
+\begin{equation}\label{eq:birth}
+   \frac{\vdash\Lambda,R,V_u\qquad\vdash V_u^\perp,P}
+        {\vdash\Lambda,P\parr R}\quad\text{by cut, exchange and par}.
+\end{equation}
+Here $R$ is the continuing part of the right-hand group that emitted $P$. When empty it contributes $\bot$ by the unit rule. The second premise is the hypothesis of Lemma~\ref{lem:transfer}. The cut in \eqref{eq:birth} needs only the one-way inequality $V_u\le P$.
+
+At a previously blocked unfolding the emitted $\beta_b$ and its dual pair by identity, with tensor on the dual side and par on the positive side. At a tensor with marked principal the right-hand owner supplies the tensor and every other position, including the dual old position, supplies a par. Combine the two premise proofs by that tensor and reassemble the side pairs by par. If the principal is unmarked the dual old position supplies the tensor. At $\with$ there is likewise exactly one $\with$. Use the appropriate injections at all $\oplus$ positions in each premise, making the side contexts identical before applying $\with$. Missing pieces at these rules use their unit values. The other unary steps pass the pieces along. At a leaf, $A\le P$ and \eqref{eq:mask} give the pointwise inequality between each old slot and its assigned right-hand slot. Monotonicity of par and the partition give the displayed sequent of components, also at a compound identity or a $\top$-leaf. When the old marked set becomes empty, the internal comparison terminates at $\vdash1$. An empty initial comparison is $\vdash1,\bot$.
+
+\phead{What persists along an infinite branch.}
+If the old test rejects, its dual accepts and the negative position continues all the way. Otherwise fix a progressing old thread from $S$. It can change positive group only when \emph{its own slot} crosses an unfolding of $a$ blocked by that group's policy.
+
+If $a$ is least, the thread crosses $a$ only finitely often. Indeed, if $a$ unfolded infinitely often on the thread, its smallest recurrent formula would be a greatest binder $g$ contained in $a$, by Lemma~\ref{lem:test}. The signs differ, so $g$ would be strictly smaller than $a$ and would unfold infinitely often. All smaller unfolded formulas already belong to $B$, contrary to survival of the old thread. After its last crossing the thread therefore stays in the group born there, or in the initial group if it never crossed. It witnesses acceptance from that group's own start.
+
+If $a$ is greatest, the first such crossing puts the thread in a group following the old policy. It stays there even if it crosses $a$ again. A thread with no crossing stays in the initial group. Again one positive position continues forever and its test accepts. These two continuations account for the two choices of $V_u$ in Lemma~\ref{lem:transfer}.
+
+We have obtained local finitary inferences and, on every infinite branch, an eventually continuing position with greatest outermost recurrent block. The next section proves precisely the principle that turns these data into a finite proof. Applied at the entry, it completes Lemma~\ref{lem:transfer}.
+
+\section{From persistence to coinduction}\label{sec:persistence}
+
+If one position of a sequent carries a greatest fixed point and the rest of the sequent is $\Lambda$, then $\Par(\Lambda)^\perp$ is a natural candidate for its coinvariant. The difficulty is to find a return at which that position can be varied while keeping every fresh input exact. The following lemma supplies such a return.
+
+Fix a finite set of names. The sequent at a node $v$ of a regular tree has one component for each name present there. For each name separately, give a finite prioritized system of positive formula equations. The variable for that name at $v$ may use its values at the premise positions to which it \emph{continues}, and closed constants. Every occurrence of a name at a premise is marked as continuing or fresh on the incoming step. Fresh inputs in a local inference have a prescribed value, namely their original solution at that entry. Distinct names have independent equation systems. All this information is included in the labels of the regular tree.
+
+\begin{lemma}[Persistence]\label{lem:persist}
+Assume the following two conditions.
+\begin{enumerate}
+\item At each node the local rule derives the sequent of right-hand sides from the premise sequents, uniformly in the continuing inputs and with the prescribed values for fresh inputs. At a leaf this requires a proof of the conclusion.
+\item On each infinite branch there is a name which, from some point on, continues at every step and whose outermost infinitely recurrent block has sign $\nu$.
+\end{enumerate}
+The sequent of solution values at the root has a finitary proof.
+\end{lemma}
+
+We record two facts about the formula equations. The first permits induction on a truncated tree. The second identifies the components in our comparison with the original profiles.
+
+\phead{Fixing a coordinate at its solution.}
+Replacing an equation by the constant value of its component at the solution and then solving the remaining equations preserves every value. For a proof, order each homogeneous block by Beki\'c elimination and induct on the number of scalar binders. Fixing the outermost coordinate at its solution amounts to its defining substitution. Otherwise let $a$ be the solution of the outer equation, write $F(t)$ for its operator with the inner system solved at $t$, and write $b(t)$ for the inner coordinate to be fixed. Let $G(t)$ be the outer operator after fixing that coordinate at $b(a)$. Inner induction says that fixing it at $b(t)$ would recover $F(t)$. Monotonicity in the parameters gives
+\[
+ F(t)\le G(t)\quad(t\le a),\qquad
+ F(a)=G(a)=a,\qquad
+ G(t)\le F(t)\quad(a\le t).
+\]
+If $a=\mu F$, set $a'=\mu G$. Then $a'\le a$ and $F(a')\le G(a')=a'$, so $a\le a'$. The greatest case is dual. Apply inner induction at $t=a$ to recover the remaining coordinates. Iteration permits any finite set of exact substitutions. A subsystem closed under its own operands can in particular be solved on its own. This also follows directly by substituting through the hierarchy.
+
+\phead{Copying equations along a finite decoration.}
+Suppose a decoration copies each variable's priority and right-hand side, with a copy of every operand at its specified premise position. Then every copied component has its original value. Restrict the original system to the image, which is closed under the operands used there. Let $e$ duplicate tuple entries over the nonempty fibres of the projection. For a least block write $F,F'$ for its operators in the original and copied systems after solving inner blocks. They satisfy $eF(x)=F'(ex)$, by induction on the inner blocks with duplicated outer parameters. The copied least solution $d$ is below $e(\mu F)$, since the latter is fixed. Conversely take $m$ to be the meet, in each fibre, of the entries of $d$. Then
+\[
+                    eF(m)=F'(em)\le F'(d)=d.
+\]
+It follows that $F(m)\le m$ and $e(\mu F)\le em\le d$. For a greatest block take fibrewise joins and reverse the inequalities. Only finite additive meets and joins are used. In the comparison of Section~\ref{sec:comparison}, projecting each named position to its test, current state and marks copies exactly its continuing operands. Newborns start at their own test entries, so this gives the specified $V_u$ even if a name had been used earlier. The argument applies to the negative position after dualizing its rows and its block signs.
+
+\begin{proof}[Proof of Lemma~\ref{lem:persist}]
+Work with a tree in which some rooted subproofs have already been stopped. At a stop retain its original type label and prescribe its row of boundary values. Require finitary proofs for the boundary sequents facing a live inference and preserve the prescribed value of every fresh input to a live inference. The current equations use the boundary values as constants. Induct on the finite number of distinct live rooted subproof types. Keeping the type labels after truncation ensures that stopping all occurrences of a live type strictly decreases this measure. The eventual branch condition holds in every part reached from the original root, since one can prefix the route to that part.
+
+\phead{Find one position that continues through every return.}
+Fix a live root type $t$. If a live subproof reached from $t$ cannot return to $t$ before a stop, its reachable live types omit $t$. Induction proves its sequent at its current values, since its equations use only descendants and the existing boundary. Stop these exits at those exact values. The remaining live types reachable from $t$ are precisely those that can return to $t$. If there is no live-to-live step, close $t$ by its local inference.
+
+Otherwise every remaining internal premise step occurs on a finite excursion from $t$ back to $t$. Take one excursion through each distinct internal step in turn and repeat the concatenation forever. At each return the entire rooted subproof is again $t$, so the next sequence of premise positions is available. The concatenation therefore defines a branch of the original tree. This branch visits every internal premise step infinitely often. By hypothesis some name $r$ eventually continues on it at every step. Hence $r$ continues on \emph{every} internal step. Choose an internal type $z$ where $r$ has its smallest remaining priority. Every internal type occurs infinitely often on the chosen branch, so the block at $z$ has sign $\nu$. In that homogeneous block choose the variable at $z$ first. With exits fixed, the current value of $r$ at $z$ is therefore $\nu x.H(x)$, where $H(x)$ evaluates the row for $r$ at $z$ after solving its other equations with this coordinate set to $x$.
+
+\phead{Use the rest of the sequent as the coinvariant.}
+Let $\Lambda$ be the list of solution values of the other names at $z$. Define
+\[
+                              C=\Par(\Lambda)^\perp .
+\]
+For any $X$, the assertion $\vdI\Lambda,X$ is exactly $C\le X$ by par packing and unpacking. In particular $\vdI\Lambda,C$ has an identity proof. Temporarily stop every occurrence of $z$ at the row $\Lambda,C$. The values of the other names are preserved by exact substitution and independence. Within the returning part $r$ is never a fresh input, and all exits keep their prescribed boundary values. Thus both conditions of the induction are preserved, even though the other live values of $r$ may have changed.
+
+Apply induction to the immediate premises of the original inference at $z$, using the boundary proof whenever a premise is already stopped. The local inference at $z$ now gives $\vdI\Lambda,H(C)$, since all other names retain their old values. The entire coinductive step is
+\[
+          C\le H(C)\quad\Longrightarrow\quad C\le\nu x.H(x)
+                  \quad\Longrightarrow\quad \vdI\Lambda,\nu x.H(x).
+\]
+This proves the sequent at $z$ at its original, exact values. Stop every occurrence of $z$ once more, now at those values. Exact substitution preserves the solution everywhere. If $t=z$ we have the desired proof. Otherwise the induction on the smaller set of live types gives it at $t$.
+\end{proof}
+
+The proof uses returns of equal rooted subproofs and distinguishes every premise position. For example a tensor may have two equal premise subproofs. Its two premise steps still appear separately in the excursion argument. One may enumerate the subproofs to perform the construction, and the resulting finitary derivation can depend on these choices.
+
+\phead{Changing the parity test.}
+Keep the marked tree, its blocking rule and its terminal values fixed. If two deterministic parity tests on its legal branches accept languages $L_1\subseteq L_2$, then $K_1\le K_2$. Indeed, compare the dual of the first profile and the positive second profile on the same marks. Their right-hand sides match constructor by constructor, so monotonicity gives the local comparison, including identity on any emitted constant. On an infinite branch either the first test rejects or the second accepts. Both positions continue until the marks die, when the comparison closes by identity. Lemma~\ref{lem:persist} proves the inequality. Interchanging the tests gives $K_1\simeq K_2$ when their accepted languages agree.
+
+\section{Commentary on the Lean mechanization}\label{sec:lean}
+
+\phead{The Lean statement.}
+The judgment \code{Provable} is generated by the rules of the inductive calculus. The exported theorem \code{MuMALL.cyclicToInductive} has type
+\[
+        \forall\,\Gamma:\mathsf{Sequent},\quad
+           \mathsf{CyclicProvable}(\Gamma)\ \longrightarrow\ \mathsf{Provable}(\Gamma).
+\]
+The antecedent is defined in \code{MuMALL/Specification.lean} by
+\begin{quote}\small\ttfamily\noindent
+def CyclicProvable (\(\Gamma\) : Sequent) : Prop :=\\
+\hspace*{1em}\(\exists\) t : Preproof, t.root.conclusion = \(\Gamma\) \(\land\) t.Regular \(\land\) t.Progressing
+\end{quote}
+In the same namespace, \code{cutFreeTranslation} gives the cut-free case and \code{no_separator} its consequence for general regular proofs. Proposition~\ref{prop:cut} is \code{cutNormalization}. Its witness corollary is \code{exists_cutFree_separator}. The formal result establishes existence of a finite derivation using classical choice. The converse in Theorem~\ref{thm:main} comes from DDS, Figure~4.
+
+\phead{What is a regular proof in the formal statement?}
+A preproof labels finite sequences of premise positions by rule instances wherever the nodes exist. Its coherence field specifies exactly the children of a rule and their conclusions. Regularity is a finite cover, by actual addresses, of the \emph{entire labelled rooted subproofs}. The predicate \code{Preproof.Progressing} requires a starting depth and a progressing thread on every infinite legal branch. A thread tracks sequent slots. Thus exchanging two identical formulas still exchanges the two occurrences. Formulas use de Bruijn indices for fixed-point variables. Syntactic subformula tests are performed on syntax before passage to the finitary provability order.
+
+Internally Lean indexes equations by the canonical finite presentation whose states are these distinct rooted subproofs. The theorem \code{Preproof.canonical_unfold} proves equality of its unfolding with the original rule-labelled tree, including the premise order from which the slot ancestry is determined. The tree argument in Lemma~\ref{lem:persist} is implemented over this finite set of types and their premise steps. The public hypothesis supplies the original tree, its regularity and its progressiveness.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.26\linewidth}>{\raggedright\arraybackslash}p{.69\linewidth}@{}}
+\toprule
+Mathematical step & Sources in \code{MuMALL/}\\
+\midrule
+Calculi and proof trees &
+\code{Inductive.lean} defines \code{Provable.coinduction}. See \code{Cyclic.lean}, \code{Regular.lean} and \code{CyclicTrace.lean} for cyclic proofs.\\
+Cut resource and traces &
+\code{CutReduction.lean}, \code{CutExpansion.lean}, \code{CutBranches.lean}. The expansion tracks old occurrences and their principal steps.\\
+Marked language and equations &
+\code{Trace.lean}, \code{ProfileMonitor.lean}, \code{Profile.lean}. Lemma~\ref{lem:test} is the link between the syntactic trace and the automaton.\\
+Transfer and persistence &
+\code{TransferAssembly.lean} exports \code{Profile.uniformTransfer}. See \code{ArenaProgress.lean} for the permanent group and \code{Persistence.lean} for the two stops at $z$.\\
+Fixed points and endpoints &
+\code{HES.lean}, \code{CatalogueCopying.lean}, \code{MaskSchedule.lean}, \code{ProfileSolutions.lean}, and \code{Result.lean}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three conventions explain small differences one encounters when checking the formulas. First, the par fold of a singleton is literally $F\parr\bot$, so the body bound uses unit entailment. Second, in the greatest case Lean's finite join ranges over every marked singleton with formula $E[a/x]$, a superset of $\mathcal U_a$. The body estimate in \eqref{eq:mask} holds at every one of these starts, and every actual birth is in the list. Third, the root's constant-even test is solved in a catalogue that also contains unreachable marks. The post-fixed tuple gives $1$ to full groups and $0$ to all others. Full groups depend only on full groups and $0$ lies below every other right-hand side. The formal comparison uses priority-preserving copies of the chosen tests. The language-inclusion observation after Lemma~\ref{lem:persist} is a further pen-and-paper consequence.
+
+\phead{Reproducing the check.}
+The core uses Lean 4.19.0. From the root of the Lean project run
+\begin{verbatim}
+lake build
+lake env lean Verify.lean
+\end{verbatim}
+The resulting theorem takes finite B\"uchi determinization as a parameter. Its name in the \code{MuMALL} namespace is \code{cyclicToInductive_of_determinization}. To check the unconditional theorem, enter the \code{determinization/} subdirectory of a fresh copy of the Lean project. It pins Lean 4.24.0-rc1. Run
+\begin{verbatim}
+lake build
+lake env lean Audit.lean
+\end{verbatim}
+This build uses Ching-Tsun Chou's checked McNaughton theorem~\cite{chou}, followed by the checked latest-appearance-record conversion from Muller to parity acceptance. The dependency revisions are pinned in the manifest. The axiom audit for \code{MuMALL.cyclicToInductive} reports exactly \code{propext}, \code{Classical.choice} and \code{Quot.sound}. The Lean project includes the full audit output in \code{audit/} and a separate \code{VERIFICATION.md} with the public definitions and build details.
+
+\begin{thebibliography}{9}\small\raggedright\setlength{\itemsep}{2pt}
+\bibitem{dds} Anupam Das, Abhishek De and Alexis Saurin.
+\emph{Decision Problems for Linear Logic with Least and Greatest Fixed Points}.
+FSCD 2022, LIPIcs 228, article 20, pp.~20:1--20:20.
+\href{https://doi.org/10.4230/LIPIcs.FSCD.2022.20}{doi:10.4230/LIPIcs.FSCD.2022.20}.
+\bibitem{piterman} Nir Piterman.
+\emph{From Nondeterministic B\"uchi and Streett Automata to Deterministic Parity Automata}.
+Logical Methods in Computer Science 3(3), article~5, 2007.
+\href{https://doi.org/10.2168/LMCS-3(3:5)2007}{doi:10.2168/LMCS-3(3:5)2007}.
+\bibitem{chou} Ching-Tsun Chou. \emph{AutomataTheory}.
+Lean formalization of McNaughton's theorem, declaration
+\code{omega_reg_lang_imp_det_muller_lang}.
+\href{https://github.com/ctchou/AutomataTheory/tree/f196548710ce1ba8e7d4aa73b1cf846248ecfcb8}{Source at the pinned revision \code{f196548710ce}}.
+\end{thebibliography}
+\end{document}
