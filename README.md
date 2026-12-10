@@ -30,4 +30,4 @@ lake env lean Audit.lean
 ## Contributors
 
 - **Anupam Das** guided the project.
-- **ChatGPT** prepared the manuscript and verification guide and carried out the Lean mechanization under Anupam Das’s guidance.
+- **ChatGPT** developed the cyclic-to-inductive argument, drafted and revised the manuscript, and produced the Lean mechanization and verification guide under Anupam Das’s guidance. The [manuscript](paper/regular-tree-proof.pdf) includes an AI declaration.

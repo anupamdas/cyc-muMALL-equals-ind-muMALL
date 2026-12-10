@@ -382,6 +382,11 @@ lake env lean Audit.lean
 \end{verbatim}
 This build uses Ching-Tsun Chou's checked McNaughton theorem~\cite{chou}, followed by the checked latest-appearance-record conversion from Muller to parity acceptance. The dependency revisions are pinned in the manifest. The axiom audit for \code{MuMALL.cyclicToInductive} reports exactly \code{propext}, \code{Classical.choice} and \code{Quot.sound}. The Lean project includes the full audit output in \code{audit/} and a separate \code{VERIFICATION.md} with the public definitions and build details.
 
+\phead{AI declaration.}
+\phantomsection
+\addcontentsline{toc}{section}{AI declaration}
+ChatGPT developed the cyclic-to-inductive argument, drafted and revised this manuscript, and produced the accompanying Lean mechanization under the guidance of Anupam Das.
+
 \begin{thebibliography}{9}\small\raggedright\setlength{\itemsep}{2pt}
 \bibitem{dds} Anupam Das, Abhishek De and Alexis Saurin.
 \emph{Decision Problems for Linear Logic with Least and Greatest Fixed Points}.
