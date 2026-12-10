@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>μMALL · Proof translator</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="syntax.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="./" aria-label="μMALL proof translator home"><span class="mark" aria-hidden="true">μ</span><span>μMALL</span></a>
+      <nav aria-label="Resources"><button type="button" id="guide-open">Input syntax</button><a href="https://github.com/anupamdas/cyc-muMALL-equals-ind-muMALL">Source code</a></nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Cyclic to inductive</h1>
+      <p>Enter a cyclic μMALL proof as equations and translate it into a finite inductive derivation.</p>
+    </div>
+    <div class="workspace">
+      <section class="panel editor" aria-labelledby="editor-title">
+        <div class="panel-head">
+          <h2 id="editor-title"><label for="source">Proof equations</label></h2>
+          <select id="examples" aria-label="Load an example"></select>
+        </div>
+        <div class="codebox">
+          <pre id="gutter" aria-hidden="true">1</pre>
+          <textarea id="source" aria-describedby="editor-note" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+        </div>
+        <p class="note" id="editor-note">One equation per line. Premises refer to equation names.</p>
+        <div class="actions"><button class="primary" id="convert" type="button">Translate proof</button><button class="cancel" id="cancel" type="button" hidden>Stop</button><kbd id="shortcut" title="Translate proof">Ctrl ↵</kbd></div>
+      </section>
+      <section class="panel cyclic" aria-labelledby="cyclic-title">
+        <div class="panel-head"><h2 id="cyclic-title">Cyclic derivation</h2><span class="metadata" id="cyclic-meta"></span></div>
+        <div class="cyclic-view" id="cyclic"></div>
+      </section>
+    </div>
+    <section class="panel output" aria-labelledby="output-title" id="output">
+      <div class="panel-head"><h2 id="output-title">Inductive derivation</h2><span class="metadata" id="output-meta"></span></div>
+      <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div id="inductive" class="inductive-view"></div>
+      <details class="scope">
+        <summary>What is verified?</summary>
+        <p>The extracted Rocq program checks every rule and its named premises. For locally correct equations, the finite test accepts exactly when every ultimately periodic branch carries a progressing occurrence thread in the manuscript’s sense. Every input satisfying that criterion on all infinite branches therefore passes. Every displayed inductive proof passes the finite proof checker and concludes the specified root sequent.</p>
+        <p>The two-clock example shows a constructive distinction. Given a graph accepted by the finite test, selecting a progressing thread on every arbitrary infinite branch would imply the limited principle of omniscience (LPO). The example itself has a short inductive proof. <a href="https://github.com/anupamdas/cyc-muMALL-equals-ind-muMALL/blob/main/rocq/PROGRESS.md">Read the two-clock argument</a>.</p>
+        <p>Rocq proves direct translations for families of branching ν-cycles. The general search can be stopped at any time. Proving constructively that every progressing cyclic proof yields a finite inductive proof remains a separate open obligation.</p>
+      </details>
+    </section>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head"><h2 id="guide-title">Input syntax</h2><button id="guide-close" type="button">Close</button></div>
+    <div class="dialog-body">
+      <h3>Equations</h3>
+      <p>Give each equation a name, a conclusion and a rule. A rule’s arguments name its premises in order. A reference may point to an earlier equation, a later one, or the equation itself.</p>
+      <pre class="sample">s : |- nu X. X = nu(s)</pre>
+      <p>The first equation is the root. Select a different one with <code>root s</code> on its own line. Text after <code>#</code> is a comment.</p>
+      <h3>Formulas</h3>
+      <p>Write atoms as <code>a</code>, <code>b</code>, and their duals as <code>~a</code>, <code>~b</code>. Bind uppercase variables with <code>mu X. A</code> or <code>nu X. A</code>. Binders extend to the right. Use parentheses to group formulas.</p>
+      <table><thead><tr><th>Connective</th><th>Input</th></tr></thead><tbody>
+        <tr><td>Units</td><td><code>1</code>, <code>bot</code>, <code>0</code>, <code>top</code></td></tr>
+        <tr><td>Tensor, par</td><td><code>A * B</code>, <code>A | B</code></td></tr>
+        <tr><td>Plus, with</td><td><code>A + B</code>, <code>A &amp; B</code></td></tr></tbody></table>
+      <p>Unicode <code>⊢ ⊥ ⊤ ⊗ ⅋ ⊕ μ ν</code> is also accepted. Multiplicatives bind more tightly than additives. Operators of equal precedence associate to the left.</p>
+      <h3>Rules</h3>
+      <p>The first formula in the conclusion is principal. Each rule preserves the displayed context order. Positions and split sizes start at zero.</p>
+      <table><thead><tr><th>Rule</th><th>Premises and parameters</th></tr></thead><tbody>
+        <tr><td>Initial and units</td><td><code>ax</code>, <code>one</code>, <code>top</code>, <code>bot(p)</code></td></tr>
+        <tr><td>Multiplicatives</td><td><code>par(p)</code>, <code>tensor[k](p,q)</code></td></tr>
+        <tr><td>Additives</td><td><code>plusL(p)</code>, <code>plusR(p)</code>, <code>with(p,q)</code></td></tr>
+        <tr><td>Fixed points</td><td><code>mu(p)</code>, <code>nu(p)</code></td></tr>
+        <tr><td>Structural</td><td><code>ex[i](p)</code>, <code>cut[k,A](p,q)</code></td></tr>
+      </tbody></table>
+      <p><code>tensor[k]</code> gives the first premise the first <i>k</i> formulas of the residual context. <code>cut[k,A]</code> splits the entire conclusion after <i>k</i> formulas, placing <i>A</i> first in the left premise and its dual first in the right. <code>ex[i]</code> swaps consecutive positions <i>i</i> and <i>i</i> + 1.</p>
+    </div>
+  </dialog>
+  <noscript>This application requires JavaScript to run the translator in your browser.</noscript>
+</body>
+</html>

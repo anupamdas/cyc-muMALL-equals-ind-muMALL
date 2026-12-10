@@ -4,6 +4,8 @@ The main theorem is **every cyclic proof has a finite inductive proof of its con
 
 The development follows the two-stage proof. It first proves that any separator yields one with a cut-free regular proof, possibly with a different endsequent. It then translates cut-free regular proofs to finitary proofs. The reverse inclusion used to conclude equiprovability is the published simulation in Figure 4 of [Das, De and Saurin][DDS]. The Lean development proves the forward inclusion and the absence of a separator in that direction.
 
+The separate [Rocq verification guide](rocq/README.md) covers the constructive executable, its extracted browser program and the scope of its termination proofs.
+
 ## 1. Exported statements and build commands
 
 The propositions in `MuMALL/Specification.lean` have no monitor, graph, or certificate hypothesis.

@@ -1,0 +1,31 @@
+(** Print each specification alongside its axiom audit. Run from rocq/_build
+    with [rocq compile Audit.v] after checking the project. *)
+Require Import Kernel PolynomialEquations SideCycle FiniteFold PeriodicDDS
+  PeriodicCriterion OmniscienceThreads ClockBridge FairSearch Converter.
+
+Check Kernel.check_sound.
+Print Assumptions Kernel.check_sound.
+Check PolynomialEquations.translate_source.
+Print Assumptions PolynomialEquations.translate_source.
+Check SideCycle.translate_source.
+Print Assumptions SideCycle.translate_source.
+Check accessible_finite_fold.
+Print Assumptions accessible_finite_fold.
+Check periodic_manuscript_criterion.
+Print Assumptions periodic_manuscript_criterion.
+Check rejected_manuscript_branch.
+Print Assumptions rejected_manuscript_branch.
+Check graph_reflection_implies_LPO.
+Print Assumptions graph_reflection_implies_LPO.
+Check fast_at_sound.
+Print Assumptions fast_at_sound.
+Check translate_spec.
+Print Assumptions translate_spec.
+Check search_iff_provable.
+Print Assumptions search_iff_provable.
+Check translate_finite_region.
+Print Assumptions translate_finite_region.
+Print FullFiniteConversion.
+Print FullManuscriptConversion.
+Check finite_conversion_suffices.
+Print Assumptions finite_conversion_suffices.

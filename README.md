@@ -4,6 +4,12 @@ This repository gives a proof that cyclic and finite inductive proofs derive the
 
 Lean verifies the translation from cyclic proofs to inductive proofs, with cut allowed in both calculi. The proof first absorbs cuts into a single auxiliary formula, then translates cut-free cyclic proofs into finite inductive proofs. The manuscript uses the converse simulation from Figure 4 of [Das, De and Saurin](https://doi.org/10.4230/LIPIcs.FSCD.2022.20) to conclude equiprovability.
 
+## Interactive proof conversion
+
+Enter named cyclic proof equations and inspect both the cyclic derivation and the finite inductive proof in the [μMALL Proof Workbench](https://mumall-proof-workbench.plushechidna8.chatgpt.site). The program is extracted from Rocq to OCaml and compiled to JavaScript. It also runs from the command line with `node rocq/translate.cjs`.
+
+The constructive Rocq development verifies every output, proves direct translation for acyclic proofs and several families of genuine cycles, and gives an exhaustive fallback for inductively provable sequents. Unrestricted totality from finite progress remains open in Rocq. A separate two-clock example shows that extracting a progressing thread on every arbitrary branch from a finite progress check would imply the limited principle of omniscience. [Rocq verification guide](rocq/README.md) · [Finite progress and the two-clock example](rocq/PROGRESS.md)
+
 ## Manuscript and formalization
 
 - Read the [manuscript](paper/regular-tree-proof.pdf) or its [LaTeX source](paper/regular-tree-proof.tex). Section 7 describes the Lean mechanization.
