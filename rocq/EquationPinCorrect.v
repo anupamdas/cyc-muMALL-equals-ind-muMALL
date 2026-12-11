@@ -167,4 +167,101 @@ Proof.
   destruct g; cbn [fst snd directed_certificate] in *; auto.
 Qed.
 
+Lemma among_remove_same pins x k : x <> k ->
+  among k (remove Nat.eq_dec x pins) = among k pins.
+Proof.
+  intro N; destruct (among k pins) eqn:E.
+  - apply among_spec,in_in_remove; [congruence|now apply among_spec].
+  - apply Bool.not_true_iff_false; intro I.
+    apply among_spec,in_remove in I as [I _]. apply among_spec in I. congruence.
+Qed.
+
+Lemma among_remove_self pins x : among x (remove Nat.eq_dec x pins) = false.
+Proof.
+  apply Bool.not_true_iff_false; intro I. apply among_spec,in_remove in I as [_ I].
+  contradiction.
+Qed.
+
+Lemma forget_frozen_key rs pins x : ~ In x (map name rs) ->
+  without_keys (remove Nat.eq_dec x pins) rs = without_keys pins rs.
+Proof.
+  intro F. unfold without_keys. apply filter_ext_in. intros r R.
+  rewrite among_remove_same; [reflexivity|]. intros ->; apply F. now apply in_map.
+Qed.
+
+Lemma pinned_lookup pins a env k :
+  at_value (values_of pins a ++ env) k = if among k pins then at_value a k else at_value env k.
+Proof.
+  unfold at_value at 1. destruct (among k pins) eqn:E.
+  - apply among_spec in E. rewrite lookup_present by now rewrite pin_keys.
+    now apply lookup_tabulate.
+  - rewrite lookup_missing; [reflexivity|]. rewrite pin_keys.
+    intro I; apply among_spec in I; congruence.
+Qed.
+
+Lemma freeze_head_env pins a a' env x : among x pins = true -> same_values a a' ->
+  same_values (values_of pins a ++ env)
+              (values_of (remove Nat.eq_dec x pins) a' ++ (x,at_value a x)::env).
+Proof.
+  intros X A k; rewrite !pinned_lookup.
+  destruct (Nat.eq_dec x k) as [<-|N].
+  - rewrite X,among_remove_self. cbn [at_value get]. now rewrite Nat.eqb_refl.
+  - rewrite among_remove_same by exact N.
+    destruct (among k pins); [apply A|]. cbn [at_value get].
+    assert ((k =? x) = false) by (apply Nat.eqb_neq; congruence). now rewrite H.
+Qed.
+
+Theorem pin_exact_homogeneous g rs env pins :
+  NoDup (map name rs) -> Forall row_closed rs ->
+  Forall (fun r => even_rank r = g) rs -> closed_values env ->
+  forall k, In k (map name (without_keys pins rs)) ->
+  let a := value rs env k in
+  let b := value (without_keys pins rs) (values_of pins (valuation rs env)++env) k in
+  entailment_certificate a b (at_proof (fst (pin_exact_many rs env pins)) k) /\
+  entailment_certificate b a (at_proof (snd (pin_exact_many rs env pins)) k).
+Proof.
+  revert env pins; induction rs as [|r rs IH]; intros env pins N R Sign C k K; [contradiction|].
+  cbv zeta. cbn [pin_exact_many].
+  set (x := name r).
+  set (old := valuation (r::rs) env).
+  set (kept := without_keys pins (r::rs)).
+  set (new := valuation kept (values_of pins old++env)).
+  change (In k (map name kept)) in K.
+  destruct (forallb (fun j => formula_eqb (at_value old j) (at_value new j)) (map name kept)) eqn:E.
+  - apply forallb_forall with (x:=k) in E; [|exact K]. apply formula_eqb_spec in E.
+    cbn [fst snd]. unfold at_proof. rewrite lookup_tabulate by exact K.
+    change (entailment_certificate (at_value old k) (at_value new k) (identity_on (at_value old k)) /\
+            entailment_certificate (at_value new k) (at_value old k) (identity_on (at_value old k))).
+    rewrite <- E. split; apply identity_correct; now apply closed_value.
+  - inversion N as [|? ? Fresh ND]; subst.
+    inversion R as [|? ? Cr Rtail]; subst.
+    inversion Sign as [|z zs Sg Stail]; subst z zs.
+    destruct (among x pins) eqn:X.
+    + set (a_env := (x,at_value old x)::env).
+      set (old_tail := valuation rs a_env).
+      assert (A : same_values old old_tail) by (intro j; apply valuation_cons; auto using closed_values_env).
+      assert (C' : closed_values a_env).
+      { apply closed_values_prepend; [exact (@closed_value (r::rs) env x C)|exact C]. }
+      assert (Kept : kept = without_keys (remove Nat.eq_dec x pins) rs).
+      { unfold kept. rewrite forget_frozen_key by exact Fresh. unfold without_keys.
+        cbn [filter]. fold x. now rewrite X. }
+      assert (Caps : Forall row_closed kept).
+      { rewrite Kept. apply Forall_forall; intros z I. apply filter_In in I as [I _].
+        now apply Forall_forall with (x:=z) in Rtail. }
+      assert (D : same_values new (valuation (without_keys (remove Nat.eq_dec x pins) rs)
+                 (values_of (remove Nat.eq_dec x pins) old_tail++a_env))).
+      { unfold new. rewrite <- Kept. apply valuation_same; [exact Caps|].
+        now apply freeze_head_env. }
+      change (entailment_certificate (at_value old k) (at_value new k)
+                    (at_proof (fst (pin_exact_many rs a_env (remove Nat.eq_dec x pins))) k) /\
+              entailment_certificate (at_value new k) (at_value old k)
+                    (at_proof (snd (pin_exact_many rs a_env (remove Nat.eq_dec x pins))) k)).
+      rewrite A,D. apply IH; auto. now rewrite <- Kept.
+    + assert (T : forallb (fun z => Bool.eqb (even_rank r) (even_rank z)) rs = true).
+      { apply forallb_forall. intros z I. apply Forall_forall with (x:=z) in Stail; [|exact I].
+        now rewrite Sg,Stail,Bool.eqb_reflx. }
+      rewrite T. apply pin_block_correct; auto. now rewrite Sg.
+Qed.
+
 Print Assumptions pin_block_correct.
+Print Assumptions pin_exact_homogeneous.

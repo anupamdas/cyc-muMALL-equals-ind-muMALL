@@ -74,6 +74,7 @@ Print Assumptions head_body_apply.
 Print Assumptions valuation_cons.
 Print Assumptions block_bound_correct.
 Print Assumptions pin_block_correct.
+Print Assumptions pin_exact_homogeneous.
 Print Assumptions mask_variable_inst.
 Print Assumptions mask_subst_small.
 Check upper_bound_correct.
