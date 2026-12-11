@@ -64,6 +64,10 @@ A finitary output is a tree with an explicit rule and sequent at every node. At 
 | Complete proof search with unbounded cut formulas and coinvariants | `depth_sound`, `rounds_complete`, `fair_proof` | [FairSearch.v](FairSearch.v) |
 | What remains to obtain unrestricted constructive totality | `search_iff_provable`, `unrestricted_search_obligation` | [Converter.v](Converter.v) |
 
+## Proof-directed construction
+
+[Compiling the proof without enumerating derivations](DIRECT.md) gives the finite automata interface and the algorithm read from the manuscript. The new extracted components construct formulas and proof terms by elimination of positive equations, exact pinning, and coinduction at a returning component. The current browser's general path still uses the search described below.
+
 ## How the program constructs a proof
 
 1. It checks local equations and computes the finite progress condition. The test composes occurrence relations along finite paths. A reachable return can use several elementary loops and an occurrence may return to itself after several traversals of its period. Checking simple cycles separately would give incorrect answers. The [progress note](PROGRESS.md) gives the exact criterion and an explicit obstruction to constructing infinite branch witnesses.

@@ -2,17 +2,17 @@
 # containing .vo files produced by another Rocq release.
 ROCQ ?= rocq
 BUILD := _build
-MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter Audit Extract
+MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter PersistenceCompiler EquationTerms EquationEvidence DirectedExamples Audit Extract ExtractDirected
 SOURCES := $(addsuffix .v,$(MODULES))
 
-.PHONY: all check engine test clean
+.PHONY: all check engine directed test clean
 all: check engine
 check: $(BUILD)/checked
 $(BUILD)/checked: $(SOURCES) Makefile
 	mkdir -p $(BUILD)/generated
 	cp $(SOURCES) $(BUILD)/
 	cd $(BUILD) && set -e && for m in $(MODULES); do $(ROCQ) compile -w -deprecated-from-Coq $$m.v; done
-	cd $(BUILD) && rocqchk -silent $(filter-out Extract,$(MODULES))
+	cd $(BUILD) && rocqchk -silent $(filter-out Extract ExtractDirected,$(MODULES))
 	touch $@
 engine: $(BUILD)/checked browser/bridge.ml
 	mkdir -p extracted
@@ -20,7 +20,13 @@ engine: $(BUILD)/checked browser/bridge.ml
 	cp browser/bridge.ml $(BUILD)/generated/
 	cd $(BUILD)/generated && ocamlfind ocamlc -package js_of_ocaml,yojson -linkpkg engine.mli engine.ml bridge.ml -o worker.byte
 	cd $(BUILD)/generated && js_of_ocaml compile --disable genprim worker.byte -o ../../../web/engine.js
-test: all
+directed: $(BUILD)/checked examples/run_directed.ml
+	mkdir -p extracted
+	cp $(BUILD)/generated/directed.ml $(BUILD)/generated/directed.mli extracted/
+	cp examples/run_directed.ml $(BUILD)/generated/
+	cd $(BUILD)/generated && ocamlc -w -20 directed.mli directed.ml run_directed.ml -o run_directed
+	ocamlrun $(BUILD)/generated/run_directed
+test: all directed
 	node --test tests/*.test.cjs
 clean:
 	rm -rf $(BUILD)

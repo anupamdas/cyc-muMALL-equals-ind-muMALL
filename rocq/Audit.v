@@ -29,3 +29,22 @@ Print FullFiniteConversion.
 Print FullManuscriptConversion.
 Check finite_conversion_suffices.
 Print Assumptions finite_conversion_suffices.
+
+Require Import EquationTerms EquationEvidence PersistenceCompiler DirectedExamples.
+
+Check persistence_from_closed_walks.
+Print Assumptions persistence_from_closed_walks.
+Check PersistenceCompiler.compile.
+Print Assumptions PersistenceCompiler.compile.
+Check eliminate_unfold.
+Print Assumptions eliminate_unfold.
+Check close_greatest_outer.
+Print Assumptions close_greatest_outer.
+Check freeze_exact.
+Print Assumptions freeze_exact.
+Check homogeneous_block.
+Print Assumptions homogeneous_block.
+Check copy_least.
+Print Assumptions copy_least.
+Check copy_greatest.
+Print Assumptions copy_greatest.
