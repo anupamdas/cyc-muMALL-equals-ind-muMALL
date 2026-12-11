@@ -81,6 +81,9 @@ Definition fresh k q := nodup eqd (filter (absent k) q).
 Lemma fresh_spec k q x : In x (fresh k q) <-> In x q /\ ~ In x k.
 Proof. unfold fresh; rewrite nodup_In, filter_In, absent_true; reflexivity. Qed.
 
+Definition fresh_batch k q : {xs : list A | forall x, In x xs <-> In x q /\ ~ In x k} :=
+  exist _ (fresh k q) (fresh_spec k q).
+
 Definition accounts_for k q := forall x, In x (candidates k) -> In x k \/ In x q.
 
 (* Each round expands only the states first discovered in that round.
@@ -91,13 +94,13 @@ Fixpoint gather k (accessible : Acc grows k) q
     (account : accounts_for k q) {struct accessible}
     : { result : list A | forall z, In z result <-> reachable z }.
 Proof.
-  set (add := fresh k q).
+  destruct (fresh_batch k q) as [add Members].
   assert (enough : forall z, In z k \/ In z q -> In z (add++k)).
   { intros z [H|H]; apply in_or_app; [auto|].
-    destruct (in_dec eqd z k) as [K|K]; auto. left. apply fresh_spec; auto. }
+    destruct (in_dec eqd z k) as [K|K]; auto. left. apply Members; auto. }
   assert (add_sound : forall z, In z add -> reachable z).
-  { intros z H; apply fresh_spec in H as [H _]; auto. }
-  destruct add as [|x xs] eqn:F.
+  { intros z H; apply Members in H as [H _]; auto. }
+  destruct add as [|x xs].
   - exists k; intro z; split; [apply sound|].
     induction 1 as [v H|v z H IH Hz]; apply enough, account.
     + apply in_or_app; auto.
@@ -108,7 +111,7 @@ Proof.
       * intros z H; apply in_or_app; auto.
       * exists x. assert (X : In x (x::xs)) by (now left).
         split; [now apply add_sound|]. split; [apply in_or_app; auto|].
-        rewrite <- F in X; now apply fresh_spec in X.
+        now apply Members in X.
     + intros z H; apply in_app_iff in H as [B|K]; auto.
     + intros z H; apply in_flat_map in H as [v [B H]].
       eapply advance; eauto.

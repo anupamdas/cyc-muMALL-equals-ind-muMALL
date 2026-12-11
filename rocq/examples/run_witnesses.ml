@@ -9,4 +9,7 @@ let () =
     (List.length mixed_copy_proofs);
   if not (check loop_replay_proof) then
     failwith "The proof extracted from the cyclic replay failed the checker";
-  print_endline "Checked inductive proof of nu X. (1 & X) from a cyclic arena"
+  print_endline "Checked inductive proof of nu X. (1 & X) from a cyclic arena";
+  if not (List.for_all check profile_example_proofs) then
+    failwith "A profile bound failed the proof checker";
+  print_endline "Checked both endpoint profile bounds on the cyclic example"

@@ -118,3 +118,20 @@ Print Assumptions refined_walk_roles.
 Check replay_witness.
 Print Assumptions replay_witness.
 Print Assumptions loop_replay_goal.
+
+Require Import WitnessRaw WitnessTerminal WitnessMasking WitnessLocal WitnessTags WitnessSimulation.
+Print Assumptions discover_value_irrelevant.
+Check terminal_profile_bound.
+Print Assumptions terminal_profile_bound.
+Check build_upper.
+Print Assumptions build_upper.
+Print Assumptions port_leaf.
+Print Assumptions add_newborn_spec.
+Print Assumptions inherited_owned.
+Check assemble_witness.
+Print Assumptions assemble_witness.
+
+Require Import WitnessDecoration.
+Check advance_colours_spec.
+Print Assumptions advance_colours_spec.
+Print Assumptions advance_marks_exact.

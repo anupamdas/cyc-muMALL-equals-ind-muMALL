@@ -60,3 +60,28 @@ Proof.
 Qed.
 
 Print Assumptions discover.
+
+(** Proof of termination changes neither the queue nor the returned list. *)
+Lemma gather_value_irrelevant {A : Type} eqd (seeds : list A) next k
+    (L R : Acc (@FiniteReach.grows A seeds next) k) q
+    S S' P P' C C' :
+  proj1_sig (@FiniteReach.gather A eqd seeds next k L q S P C) =
+  proj1_sig (@FiniteReach.gather A eqd seeds next k R q S' P' C').
+Proof.
+  revert k L R q S S' P P' C C'. fix IH 2.
+  intros k [smaller] [smaller'] q S S' P P' C C'.
+  lazy beta iota delta [FiniteReach.gather].
+  destruct (@FiniteReach.fresh_batch A eqd k q) as [[|x xs] M]; [reflexivity|].
+  apply IH.
+Qed.
+
+Lemma discover_value_irrelevant {A : Type} eqd next (seed : A)
+    (F H : finite_reach next seed) :
+  proj1_sig (@discover A eqd next seed F) = proj1_sig (@discover A eqd next seed H).
+Proof.
+  assert (E : @FiniteReach.closure A eqd [seed] next (@discovery_terminates A eqd next seed F) =
+              @FiniteReach.closure A eqd [seed] next (@discovery_terminates A eqd next seed H)).
+  { unfold FiniteReach.closure,FiniteReach.certified. apply gather_value_irrelevant. }
+  unfold discover,FiniteReach.closure in *. destruct (FiniteReach.certified _), (FiniteReach.certified _).
+  cbn [proj1_sig] in *. now rewrite E.
+Qed.

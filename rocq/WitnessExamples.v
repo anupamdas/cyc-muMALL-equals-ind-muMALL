@@ -1,6 +1,7 @@
 (** A mixed-priority example for native extraction of the proof terms. *)
-From Coq Require Import List Bool Arith.PeanoNat Sorting.Permutation.
+From Coq Require Import List Bool Arith.PeanoNat Lia Sorting.Permutation.
 Require Import Kernel CompileEquations EquationSolverCorrect EquationBlockCorrect WitnessPin WitnessCopy ProofBuildCorrect PersistenceCompiler WitnessCoinduction WitnessPorts WitnessReplay.
+Require Import Equations MarkedProfiles MaskSyntax MaskingSchedule WitnessProfiles WitnessFull WitnessTerminal.
 Import ListNotations.
 
 Definition mixed_rows : list row :=
@@ -106,3 +107,25 @@ Proof.
   change (Permutation (root loop_replay_proof) [FNu (FWith FOne (FVar 0))]) in W.
   apply Permutation_length_1_inv. symmetry; exact W.
 Qed.
+
+Definition nu_example := FNu (FWith FOne (FVar 0)).
+Definition nu_equations :=
+  [Equation [nu_example] CNu [1];
+   Equation [FWith FOne nu_example] (CFin RWith) [2;0];
+   Equation [FOne] (CFin ROne) []].
+
+Lemma nu_local : local_check nu_equations 0 = true.
+Proof. reflexivity. Qed.
+Lemma nu_cutfree : cut_free_system nu_equations.
+Proof. apply no_cut_labels; reflexivity. Qed.
+Lemma nu_schedule : mask_schedule nu_equations [] [(nu_example,FOne)].
+Proof.
+  apply (@next_schedule nu_equations nu_example [] [] FOne). exact (initial_schedule nu_equations).
+Qed.
+Lemma nu_closed_mask : closed_mask [(nu_example,FOne)].
+Proof. constructor; [reflexivity|constructor]. Qed.
+
+Definition profile_example_proofs : list tree :=
+  [proj1_sig (@full_profile_bound nu_equations 0 nu_local nu_cutfree);
+   proj1_sig (@terminal_profile_bound nu_equations 0 [(nu_example,FOne)] (whole nu_equations 0)
+       nu_local nu_cutfree nu_schedule nu_closed_mask (@whole_legal nu_equations 0 ltac:(simpl; lia)))].
