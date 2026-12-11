@@ -147,8 +147,7 @@ function run() {
     worker.onmessage = event => {
       const result = event.data;
       if (result.status === "working") {
-        status(result.message || "Searching for an inductive derivation…");
-        if (result.message?.startsWith("Enumerating")) $("output-meta").textContent = "Unbounded search";
+        status(result.message || "Compiling the inductive derivation…");
         return;
       }
       stop();

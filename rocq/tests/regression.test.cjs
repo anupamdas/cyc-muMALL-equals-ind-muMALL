@@ -120,9 +120,9 @@ async function main() {
   const one = parseDocument('s : |- 1 = one');
   assert.equal(prepare({...one, root:1}).status, 'error', 'root index must be in bounds');
   assert.equal(prepare(one).status, 'ready');
-  const exhaustive = JSON.parse(globalThis.muExhaustive());
-  assert.equal(exhaustive.status, 'ok', 'the exhaustive search must find the one rule');
-  assert.deepEqual(exhaustive.tree, {rule:['one'], seq:[['one']], children:[]});
+  const converted = JSON.parse(globalThis.muConvert());
+  assert.equal(converted.status, 'ok', 'the converter must replay the one rule');
+  assert.deepEqual(converted.tree, {rule:['one'], seq:[['one']], children:[]});
   for (const [name, input, state, translate] of cases) {
     const doc = parseDocument(input);
     const result = prepare(doc);

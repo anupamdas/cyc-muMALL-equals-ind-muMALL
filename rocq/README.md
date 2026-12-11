@@ -2,9 +2,9 @@
 
 Prepared for Anupam Das by ChatGPT.
 
-This directory contains an executable proof producer for propositional μMALL. Enter a finite system of cyclic proof equations in the [web application](https://mumall-proof-workbench.plushechidna8.chatgpt.site), or run the same program from the command line. The result is a finite tree of ordinary inductive rules. Every output is checked against the stated endsequent before it reaches the renderer.
+The Rocq converter takes a finite system of cyclic μMALL proof equations and emits a finite tree of inductive inferences. The browser and command line run the automatically extracted program. The converter constructs coinvariants from the proof equations and checks the resulting tree against the requested endsequent.
 
-**Status of the equivalence proof.** Rocq proves output soundness on every input, constructive termination for the source classes below, and completeness of the general search for each inductively provable sequent. One implication is outstanding: every system passing the finite progress check has an inductively provable endsequent. Its precise type is `FullFiniteConversion` in [Converter.v](Converter.v). It is a definition of the proposition to be proved. The corresponding statement with a thread witness on every arbitrary infinite branch is `FullManuscriptConversion`. The theorem `finite_conversion_suffices` shows that the former implies the latter. Both general constructive translation statements remain open in this development. The original unconditional theorem is in the [Lean development](../VERIFICATION.md).
+Rocq proves [output soundness and totality on finite regions with polynomial boundaries](DirectedConversion.v). The remaining general theorem is `directed_conversion_complete`. It says that every presentation accepted by `progressingb` gets a certificate from this particular program. The monitor correctness statement and the proof obligations needed to establish that theorem are documented in the [construction guide](DIRECT.md). The unconditional equivalence theorem is in the [Lean development](../VERIFICATION.md).
 
 ## Entering a proof
 
@@ -18,7 +18,7 @@ base : |- a, ~a = ax
 
 The finite proof takes the coinvariant to be $a$. The left premise of coinduction is the identity $\vdash a,a^\perp$. For the right premise $\vdash a^\perp,a\mathbin{\&}a$, use two identities, the additive conjunction rule and exchange. The same construction works for every closed formula in place of $a$.
 
-The first equation is the root by default. Write `root s` to select it by name. The syntax dialog in the application lists all rules, indices and connectives. References may point forwards or backwards. The editor typesets each equation as an inference, with clickable references to its premises. It typesets the inductive output as a finite tree with the coinvariant displayed at each coinduction. Large trees can be expanded one premise at a time. A running search can be stopped.
+The first equation is the root by default. Write `root s` to select it by name. The syntax dialog in the application lists all rules, indices and connectives. References may point forwards or backwards. The editor typesets each equation as an inference, with clickable references to its premises. It typesets the inductive output as a finite tree with the coinvariant displayed at each coinduction. Large trees can be expanded one premise at a time. A running conversion can be stopped.
 
 ## Running and rebuilding
 
@@ -39,7 +39,9 @@ make -C rocq check
 make -C rocq test
 ```
 
-The first command kernel-checks the development, runs the assumption audits, and runs `rocqchk` on the proof modules. The second extracts the OCaml program, recompiles the browser bundle and exercises that bundle. The generated [OCaml implementation](extracted/engine.ml) and [interface](extracted/engine.mli) are included. The build regenerates them from [Extract.v](Extract.v). The shipped bundle is [engine.js](../web/engine.js). No classical choice, excluded middle, proof irrelevance, functional extensionality or project-specific axiom is imported by the exported proofs. [Audit.v](Audit.v) prints the main specifications alongside their axiom audits. Audited declarations print `Closed under the global context`.
+The first command runs Rocq and `rocqchk`, including the declarations and assumption audits in [Audit.v](Audit.v). The second also rebuilds the browser bundle and runs the native and browser checks. Run `make -C rocq directed` to build and run the OCaml examples separately.
+
+Both extraction drivers generate OCaml from the checked Rocq definitions. The browser uses [Extract.v](Extract.v) and the generated [engine.ml](extracted/engine.ml). The native examples use [ExtractDirected.v](ExtractDirected.v) and [directed.ml](extracted/directed.ml). The JavaScript bundle and the OCaml JSON bridge handle transport and display. Their callers can check the output independently with [Kernel.check](Kernel.v).
 
 ## Specification
 
@@ -61,20 +63,10 @@ A finitary output is a tree with an explicit rule and sequent at every node. At 
 | An accepted input for which general constructive branch-witness reflection would imply LPO | `graph_reflection_implies_LPO` | [ClockBridge.v](ClockBridge.v), [progress note](PROGRESS.md) |
 | Direct total translation on acyclic regions with polynomial ν boundaries | `accessible_finite_fold` | [FiniteFold.v](FiniteFold.v) |
 | Direct total translation of two families with genuine infinite branches | `translate_source` in each indicated file | [PolynomialEquations.v](PolynomialEquations.v), [SideCycle.v](SideCycle.v) |
-| Complete proof search with unbounded cut formulas and coinvariants | `depth_sound`, `rounds_complete`, `fair_proof` | [FairSearch.v](FairSearch.v) |
-| What remains to obtain unrestricted constructive totality | `search_iff_provable`, `unrestricted_search_obligation` | [Converter.v](Converter.v) |
+| The executable monitor's marked Büchi state numbers stay within the finite set of states | `trace_buchi_bounded` | [ParityMonitor.v](ParityMonitor.v) |
+| The compiler's executable returning-region calculation agrees with reachability in the persistence theorem | `returning_agrees` | [ArenaReplay.v](ArenaReplay.v) |
+| Every returned proof is a checked derivation of the requested endsequent | `directed_convert_sound`, `manuscript_convert_sound` | [DirectedConversion.v](DirectedConversion.v) |
+| The public entry point returns a certificate on accepted finite regions with polynomial boundaries | `directed_convert_finite_context` | [DirectedConversion.v](DirectedConversion.v) |
+| The general totality statement for the public entry point | `directed_conversion_complete` | [DirectedConversion.v](DirectedConversion.v) |
 
-## Proof-directed construction
-
-[Compiling the proof without enumerating derivations](DIRECT.md) gives the finite automata interface and the algorithm read from the manuscript. The new extracted components construct formulas and proof terms by elimination of positive equations, exact pinning, and coinduction at a returning component. The current browser's general path still uses the search described below.
-
-## How the program constructs a proof
-
-1. It checks local equations and computes the finite progress condition. The test composes occurrence relations along finite paths. A reachable return can use several elementary loops and an occurrence may return to itself after several traversals of its period. Checking simple cycles separately would give incorrect answers. The [progress note](PROGRESS.md) gives the exact criterion and an explicit obstruction to constructing infinite branch witnesses.
-2. It tries direct derivations. The compiler can replay a finite region of the input, including cut and arbitrary ν-unfoldings. To compile a ν-unfold it builds a finite functoriality and coinduction proof, even for a body with alternating nested binders. It also tries to follow cyclic returns with a coinvariant obtained from the side context. This latter attempt may fail and does not affect soundness.
-3. When these constructions and bounded proof search do not return a tree, the program searches the finitary calculus by increasing proof height. At each stage the candidate alphabet includes closed subformulas from the graph and a growing enumeration of formula syntax. It tries all adjacent exchanges, context splits, cuts and coinductions using the stage's alphabet. A finite proof has finitely many parameters and a finite height. Rocq proves that some stage therefore finds a proof of each inductively provable sequent. The accessibility proof that licenses unbounded search is erased by extraction.
-4. The output path reruns the extracted finite-tree checker and compares the conclusion with the requested root. The parser, OCaml JSON bridge, JavaScript worker, MathML display and compilers are outside the Rocq kernel. The browser runner and command line share the same generated mathematical code. Real runs are subject to available time, stack and memory.
-
-The total direct fragment includes every acyclic reachable graph and every finite region above singleton sequents $\vdash \nu X.P(X)$ where $P ::= X \mid 1 \mid \top \mid P\otimes P \mid P\mathbin{\&}P \mid P\oplus P$. Cycles may pass through those boundary sequents. The output uses $1$ as their coinvariant. A separate direct family is $\vdash \nu X.(A\mathbin{\&}X),A^\perp$ for arbitrary closed $A$. These proofs assume properties of the source or its displayed syntax. They supply their own finite target derivations.
-
-For unrestricted inputs, classical reasoning supplies an external explanation of termination. The trace language of a finite presentation is ω-regular, and a nonempty ω-regular language of counterexamples contains an ultimately periodic branch. With the manuscript's unfolding-size lemma and the existing Lean theorem, acceptance then yields finitary provability. The Rocq proof that each search stage is sound and that search is complete for finitary provability is constructive. The implication from finite acceptance to finitary provability itself remains to be proved constructively.
+The program first checks local rules and progress on ultimately periodic branches. It can replay finite regions directly and handle simple returns with a context coinvariant. Its general path expands cuts, solves marked equations, selects continuing roles in returning components, and constructs the finite coinduction premises. Both paths call the same independent proof checker. An accepted source may still encounter a compiler error or exhaust the available time or memory. The construction and its current mechanization boundary are specified in the [construction guide](DIRECT.md).

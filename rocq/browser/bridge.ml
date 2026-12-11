@@ -1,5 +1,5 @@
 (* The transport converts JSON to extracted datatypes. All proof rules,
-   progress tests and proof search are implemented in the extracted engine. *)
+   progress tests and proof construction run in the extracted engine. *)
 open Engine
 open Js_of_ocaml
 module J = Yojson.Basic
@@ -80,7 +80,7 @@ let graph json =
 
 let status code msg = `Assoc ["status",`String code; "message",`String msg]
 let result g r t =
-  if check t && sequent_eqb (root t) (goal_at g r) then
+  if check t && sequent_eqb (root t) (endsequent g r) then
     `Assoc ["status",`String "ok"; "tree",tree_json t]
   else error "independent output check failed"
 let current = ref None
@@ -93,13 +93,13 @@ let prepare input =
       | Some i -> Printf.sprintf "Equation %d: the rule does not have the displayed premises or conclusion." (i+1)
       | None -> "The root does not name an equation." in
     status "rejected" message
-  else if not (passes sys r) then status "rejected" "A reachable loop has no progressing thread when repeated."
+  else if not (progressingb sys r) then status "rejected" "A reachable loop has no progressing thread when repeated."
   else begin current := Some (sys,r); status "ready" "The equations passed the local and finite progress checks." end
 let with_graph f = match !current with Some (g,r) -> f g r | None -> error "no accepted graph"
-let quick depth = with_graph (fun g r ->
-  match fast_at (nat_of_int depth) g r with
-  | Some t -> result g r t | None -> status "working" "Searching for a finite derivation.")
-let exhaustive () = with_graph (fun g r -> result g r (enumerate_at g r))
+let convert () = with_graph (fun g r ->
+  match compile_accepted g r with
+  | Some t -> result g r t
+  | None -> status "error" "The accepted equations did not yield a checked inductive proof.")
 let reply f x =
   let answer =
     try f x with
@@ -110,5 +110,4 @@ let reply f x =
   in Js.string (J.to_string answer)
 let () =
   Js.export "muPrepare" (Js.wrap_callback (reply prepare));
-  Js.export "muQuick" (Js.wrap_callback (reply quick));
-  Js.export "muExhaustive" (Js.wrap_callback (reply exhaustive))
+  Js.export "muConvert" (Js.wrap_callback (reply convert))

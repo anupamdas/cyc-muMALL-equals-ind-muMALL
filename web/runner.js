@@ -6,13 +6,8 @@
     report({status: "working", message: "Checking rule instances and progress on reachable loops…"});
     const ready = JSON.parse(engine.muPrepare(JSON.stringify(graph)));
     if (ready.status !== "ready") return ready;
-    for (const depth of [3, 5, 8]) {
-      const result = JSON.parse(engine.muQuick(depth));
-      if (result.status !== "working") return result;
-      report(result);
-    }
-    report({status: "working", message: "Searching finite derivations by increasing depth. You can stop this search at any time."});
-    return JSON.parse(engine.muExhaustive());
+    report({status: "working", message: "Compiling an inductive proof from the equations…"});
+    return JSON.parse(engine.muConvert());
   }
   if (typeof module === "object" && module.exports) module.exports = runProof;
   else host.runProof = runProof;

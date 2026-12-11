@@ -1,4 +1,9 @@
 
+(** val implb : bool -> bool -> bool **)
+
+let implb b1 b2 =
+  if b1 then b2 else true
+
 (** val negb : bool -> bool **)
 
 let negb = function
@@ -14,6 +19,16 @@ type nat =
 let option_map f = function
 | Some a -> Some (f a)
 | None -> None
+
+(** val fst : ('a1 * 'a2) -> 'a1 **)
+
+let fst = function
+| (x, _) -> x
+
+(** val snd : ('a1 * 'a2) -> 'a2 **)
+
+let snd = function
+| (_, y) -> y
 
 (** val length : 'a1 list -> nat **)
 
@@ -50,6 +65,13 @@ let rec add n m =
   match n with
   | O -> m
   | S p -> S (add p m)
+
+(** val mul : nat -> nat -> nat **)
+
+let rec mul n m =
+  match n with
+  | O -> O
+  | S p -> add m (mul p m)
 
 (** val sub : nat -> nat -> nat **)
 
@@ -117,6 +139,54 @@ module Nat =
                | O -> Gt
                | S m' -> compare n' m')
 
+  (** val max : nat -> nat -> nat **)
+
+  let rec max n m =
+    match n with
+    | O -> m
+    | S n' -> (match m with
+               | O -> n
+               | S m' -> S (max n' m'))
+
+  (** val min : nat -> nat -> nat **)
+
+  let rec min n m =
+    match n with
+    | O -> O
+    | S n' -> (match m with
+               | O -> O
+               | S m' -> S (min n' m'))
+
+  (** val even : nat -> bool **)
+
+  let rec even = function
+  | O -> true
+  | S n0 -> (match n0 with
+             | O -> false
+             | S n' -> even n')
+
+  (** val divmod : nat -> nat -> nat -> nat -> nat * nat **)
+
+  let rec divmod x y q u =
+    match x with
+    | O -> (q, u)
+    | S x' ->
+      (match u with
+       | O -> divmod x' y (S q) y
+       | S u' -> divmod x' y q u')
+
+  (** val div : nat -> nat -> nat **)
+
+  let div x y = match y with
+  | O -> y
+  | S y' -> fst (divmod x y' O y')
+
+  (** val modulo : nat -> nat -> nat **)
+
+  let modulo x = function
+  | O -> x
+  | S y' -> sub y' (snd (divmod x y' O y'))
+
   (** val eq_dec : nat -> nat -> bool **)
 
   let rec eq_dec n m =
@@ -140,6 +210,17 @@ let rec map f = function
 let rec seq start = function
 | O -> []
 | S len0 -> start :: (seq (S start) len0)
+
+(** val nth : nat -> 'a1 list -> 'a1 -> 'a1 **)
+
+let rec nth n l default =
+  match n with
+  | O -> (match l with
+          | [] -> default
+          | x :: _ -> x)
+  | S m -> (match l with
+            | [] -> default
+            | _ :: l' -> nth m l' default)
 
 (** val firstn : nat -> 'a1 list -> 'a1 list **)
 
@@ -175,6 +256,19 @@ let rec nth_error l = function
            | [] -> None
            | _ :: l' -> nth_error l' n0)
 
+(** val remove : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> 'a1 list **)
+
+let rec remove eq_dec0 x = function
+| [] -> []
+| y :: tl ->
+  if eq_dec0 x y then remove eq_dec0 x tl else y :: (remove eq_dec0 x tl)
+
+(** val rev : 'a1 list -> 'a1 list **)
+
+let rec rev = function
+| [] -> []
+| x :: l' -> app (rev l') (x :: [])
+
 (** val list_eq_dec : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> bool **)
 
 let rec list_eq_dec eq_dec0 l l' =
@@ -193,6 +287,19 @@ let rec flat_map f = function
 | [] -> []
 | x :: l0 -> app (f x) (flat_map f l0)
 
+(** val fold_left : ('a1 -> 'a2 -> 'a1) -> 'a2 list -> 'a1 -> 'a1 **)
+
+let rec fold_left f l a0 =
+  match l with
+  | [] -> a0
+  | b :: l0 -> fold_left f l0 (f a0 b)
+
+(** val fold_right : ('a2 -> 'a1 -> 'a1) -> 'a1 -> 'a2 list -> 'a1 **)
+
+let rec fold_right f a0 = function
+| [] -> a0
+| b :: l0 -> f b (fold_right f a0 l0)
+
 (** val existsb : ('a1 -> bool) -> 'a1 list -> bool **)
 
 let rec existsb f = function
@@ -210,6 +317,29 @@ let rec forallb f = function
 let rec filter f = function
 | [] -> []
 | x :: l0 -> if f x then x :: (filter f l0) else filter f l0
+
+(** val find : ('a1 -> bool) -> 'a1 list -> 'a1 option **)
+
+let rec find f = function
+| [] -> None
+| x :: tl -> if f x then Some x else find f tl
+
+(** val combine : 'a1 list -> 'a2 list -> ('a1 * 'a2) list **)
+
+let rec combine l l' =
+  match l with
+  | [] -> []
+  | x :: tl ->
+    (match l' with
+     | [] -> []
+     | y :: tl' -> (x, y) :: (combine tl tl'))
+
+(** val list_prod : 'a1 list -> 'a2 list -> ('a1 * 'a2) list **)
+
+let rec list_prod l l' =
+  match l with
+  | [] -> []
+  | x :: t -> app (map (fun y -> (x, y)) l') (list_prod t l')
 
 (** val nodup : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list **)
 
@@ -284,8 +414,8 @@ let rec subst_closed d t a = match a with
 
 (** val inst : formula -> formula -> formula **)
 
-let inst body0 t =
-  subst_closed O t body0
+let inst body t =
+  subst_closed O t body
 
 (** val formula_dec : formula -> formula -> bool **)
 
@@ -328,13 +458,13 @@ let rec formula_dec f x =
     (match x with
      | FWith (a0, b0) -> if formula_dec a a0 then formula_dec b b0 else false
      | _ -> false)
-  | FMu body0 ->
+  | FMu body ->
     (match x with
-     | FMu body1 -> formula_dec body0 body1
+     | FMu body0 -> formula_dec body body0
      | _ -> false)
-  | FNu body0 ->
+  | FNu body ->
     (match x with
-     | FNu body1 -> formula_dec body0 body1
+     | FNu body0 -> formula_dec body body0
      | _ -> false)
 
 (** val sequent_dec : formula list -> formula list -> bool **)
@@ -571,10 +701,10 @@ let local_check g i =
 
 (** val cyclic_parent : equation -> nat -> nat -> nat option **)
 
-let cyclic_parent e port child_slot =
+let cyclic_parent e port0 child_slot =
   match cyclic_premises e.label e.lhs with
   | Some ps ->
-    (match nth_error ps port with
+    (match nth_error ps port0 with
      | Some p ->
        if Nat.ltb child_slot (length p)
        then (match e.label with
@@ -584,7 +714,7 @@ let cyclic_parent e port child_slot =
                 | RCut (k, _) ->
                   (match child_slot with
                    | O -> None
-                   | S j -> Some (if Nat.eqb port O then j else add k j))
+                   | S j -> Some (if Nat.eqb port0 O then j else add k j))
                 | REx k ->
                   Some
                     (if Nat.eqb child_slot k
@@ -596,7 +726,7 @@ let cyclic_parent e port child_slot =
                    | O -> Some O
                    | S _ ->
                      Some
-                       (if Nat.eqb port O
+                       (if Nat.eqb port0 O
                         then child_slot
                         else add k child_slot))
                 | ROne -> None
@@ -713,13 +843,13 @@ let replay_finite rec0 r g ids =
 (** val replay :
     (sequent -> tree option) -> nat -> system -> nat -> sequent -> tree option **)
 
-let rec replay solve fuel g i g0 =
+let rec replay solve0 fuel g i g0 =
   match fuel with
-  | O -> solve g0
+  | O -> solve0 g0
   | S n ->
     (match nth_error g i with
      | Some e ->
-       let recur = replay solve n g in
+       let recur = replay solve0 n g in
        let attempt =
          match e.label with
          | CFin r ->
@@ -752,25 +882,30 @@ let rec replay solve fuel g i g0 =
         | Some p -> Some p
         | None ->
           (match g0 with
-           | [] -> solve []
+           | [] -> solve0 []
            | a :: ds ->
              if formula_eqb a (context_coinvariant ds)
              then Some (context_identity ds)
-             else solve g0))
+             else solve0 g0))
      | None -> None)
 
 (** val direct_with :
     (sequent -> tree option) -> nat -> system -> nat -> tree option **)
 
-let direct_with solve fuel g i =
+let direct_with solve0 fuel g i =
   match nth_error g i with
   | Some e ->
     if local_check g i
-    then (match replay solve fuel g i e.lhs with
+    then (match replay solve0 fuel g i e.lhs with
           | Some p -> checked_at e.lhs p
           | None -> None)
     else None
   | None -> None
+
+(** val direct : nat -> system -> nat -> tree option **)
+
+let direct =
+  direct_with (fun _ -> None)
 
 module FiniteReach =
  struct
@@ -833,11 +968,11 @@ type segment = { first : nat; last : nat; table : cell list }
 (** val segment_eq_dec : segment -> segment -> bool **)
 
 let segment_eq_dec x y =
-  let { first = first0; last = last0; table = table0 } = x in
-  let { first = first1; last = last1; table = table1 } = y in
+  let { first = first0; last = last0; table = table1 } = x in
+  let { first = first1; last = last1; table = table2 } = y in
   if Nat.eq_dec first0 first1
   then if Nat.eq_dec last0 last1
-       then list_eq_dec cell_eq_dec table0 table1
+       then list_eq_dec cell_eq_dec table1 table2
        else false
   else false
 
@@ -872,14 +1007,14 @@ let cutoffs_of edges =
 (** val all_cells : pedge list -> cell list **)
 
 let all_cells edges =
-  let slots = slots_of edges in
+  let slots0 = slots_of edges in
   let cuts = cutoffs_of edges in
   flat_map (fun h ->
     flat_map (fun i ->
       flat_map (fun j -> { cutoff = h; origin = i; dest = j; hit =
         false } :: ({ cutoff = h; origin = i; dest = j; hit = true } :: []))
-        slots)
-      slots)
+        slots0)
+      slots0)
     cuts
 
 (** val observed : nat -> pevent -> bool option **)
@@ -970,10 +1105,10 @@ let endpoints_bounded n e =
 
 (** val progressb : nat -> pedge list -> nat -> bool **)
 
-let progressb vertices edges root0 =
+let progressb vertices0 edges root0 =
   (&&)
-    ((&&) (Nat.ltb root0 vertices)
-      (forallb (endpoints_bounded vertices) edges))
+    ((&&) (Nat.ltb root0 vertices0)
+      (forallb (endpoints_bounded vertices0) edges))
     (let paths = summaries edges in
      forallb (fun s ->
        if (&&) (Nat.eqb s.first s.last) (at_node paths root0 s.first)
@@ -1017,9 +1152,9 @@ let occurrence_event e = function
 
 (** val port_links : equation -> nat -> nat -> plink list **)
 
-let port_links e port width =
+let port_links e port0 width =
   flat_map (fun j ->
-    match cyclic_parent e port j with
+    match cyclic_parent e port0 j with
     | Some i -> ((i, j), (occurrence_event e i)) :: []
     | None -> []) (seq O width)
 
@@ -1044,407 +1179,306 @@ let graph_edges g =
     | Some e -> node_edges g src e
     | None -> []) (seq O (length g))
 
-type polynomial =
-| Hole
-| Unit
-| Truth
-| Times of polynomial * polynomial
-| Meet of polynomial * polynomial
-| Sum of polynomial * polynomial
+(** val progressingb : system -> nat -> bool **)
 
-(** val fill : polynomial -> formula -> formula **)
+let progressingb g i =
+  (&&) (local_check g i) (progressb (length g) (graph_edges g) i)
 
-let rec fill p x =
-  match p with
-  | Hole -> x
-  | Unit -> FOne
-  | Truth -> FTop
-  | Times (a, b) -> FTensor ((fill a x), (fill b x))
-  | Meet (a, b) -> FWith ((fill a x), (fill b x))
-  | Sum (a, b) -> FPlus ((fill a x), (fill b x))
+type letter = { letter_node : nat; letter_port : nat }
 
-(** val binder : polynomial -> formula **)
+type buchi = { state_count : nat; starts : nat list;
+               accepting : (nat -> bool);
+               buchi_step : (letter -> nat -> nat list) }
 
-let binder p =
-  FNu (fill p (FVar O))
+(** val has_nat : nat -> nat list -> bool **)
 
-(** val lift2 :
-    ('a1 -> 'a2 -> 'a3) -> 'a1 option -> 'a2 option -> 'a3 option **)
+let has_nat x =
+  existsb (Nat.eqb x)
 
-let lift2 f x y =
-  match x with
-  | Some a -> (match y with
-               | Some b -> Some (f a b)
-               | None -> None)
-  | None -> None
+(** val without_nat : nat list -> nat list -> nat list **)
 
-(** val recognize : formula -> polynomial option **)
+let without_nat xs ys =
+  filter (fun y -> negb (has_nat y xs)) ys
 
-let rec recognize = function
-| FTop -> Some Truth
-| FOne -> Some Unit
-| FVar i -> (match i with
-             | O -> Some Hole
-             | S _ -> None)
-| FTensor (a, b0) ->
-  lift2 (fun x x0 -> Times (x, x0)) (recognize a) (recognize b0)
-| FPlus (a, b0) ->
-  lift2 (fun x x0 -> Sum (x, x0)) (recognize a) (recognize b0)
-| FWith (a, b0) ->
-  lift2 (fun x x0 -> Meet (x, x0)) (recognize a) (recognize b0)
-| _ -> None
+(** val inside_nat : nat list -> nat list -> nat list **)
 
-(** val body_proof : polynomial -> tree **)
+let inside_nat xs ys =
+  filter (fun y -> has_nat y xs) ys
 
-let rec body_proof p = match p with
-| Truth -> Leaf (RTop, (FTop :: []))
-| Times (a, b) ->
-  Binary ((RTensor O), ((fill p FOne) :: []), (body_proof a), (body_proof b))
-| Meet (a, b) ->
-  Binary (RWith, ((fill p FOne) :: []), (body_proof a), (body_proof b))
-| Sum (a, _) -> Unary (RPlusL, ((fill p FOne) :: []), (body_proof a))
-| _ -> Leaf (ROne, (FOne :: []))
+(** val uniq_nat : nat list -> nat list **)
 
-(** val convert : polynomial -> tree **)
+let uniq_nat =
+  nodup Nat.eq_dec
 
-let convert p =
-  let a = fill p FOne in
-  Binary ((RCoind FOne), ((binder p) :: []), (Leaf (ROne, (FOne :: []))),
-  (Unary (RBot, (FBot :: (a :: [])), (body_proof p))))
+type branch_node = { node_id : nat; parent_id : nat; node_label : nat list }
 
-(** val polynomial_nu : sequent -> tree option **)
+type monitor =
+| FixedMonitor of bool
+| CompactTree of branch_node list * nat
 
-let polynomial_nu = function
-| [] -> None
-| f :: l ->
-  (match f with
-   | FNu b ->
-     (match l with
-      | [] -> option_map convert (recognize b)
-      | _ :: _ -> None)
-   | _ -> None)
+(** val branch_node_dec : branch_node -> branch_node -> bool **)
 
-(** val subformulas : formula -> formula list **)
-
-let rec subformulas a =
-  a :: (match a with
-        | FPar (b, c) -> app (subformulas b) (subformulas c)
-        | FTensor (b, c) -> app (subformulas b) (subformulas c)
-        | FPlus (b, c) -> app (subformulas b) (subformulas c)
-        | FWith (b, c) -> app (subformulas b) (subformulas c)
-        | FMu b -> subformulas b
-        | FNu b -> subformulas b
-        | _ -> [])
-
-(** val side_invariant : sequent -> formula **)
-
-let rec side_invariant = function
-| [] -> FOne
-| a :: rest ->
-  (match rest with
-   | [] -> dual a
-   | _ :: _ -> FTensor ((dual a), (side_invariant rest)))
-
-(** val focused_rules : formula list -> sequent -> rule list **)
-
-let focused_rules hints = function
-| [] -> []
-| a :: s ->
-  RAx :: (match a with
-          | FTop -> RTop :: []
-          | FBot -> RBot :: []
-          | FOne -> ROne :: []
-          | FPar (_, _) -> RPar :: []
-          | FTensor (_, _) -> map (fun x -> RTensor x) (seq O (S (length s)))
-          | FPlus (_, _) -> RPlusL :: (RPlusR :: [])
-          | FWith (_, _) -> RWith :: []
-          | FMu _ -> RMu :: []
-          | FNu _ ->
-            map (fun x -> RCoind x)
-              (nodup formula_dec
-                ((side_invariant s) :: (FOne :: (FTop :: hints))))
-          | _ -> [])
-
-(** val first_success : ('a1 -> 'a2 option) -> 'a1 list -> 'a2 option **)
-
-let rec first_success f = function
-| [] -> None
-| x :: rest ->
-  (match f x with
-   | Some y -> Some y
-   | None -> first_success f rest)
-
-(** val use_rule :
-    (sequent -> tree option) -> sequent -> rule -> tree option **)
-
-let use_rule solve g r =
-  match premises r g with
-  | Some l ->
-    (match l with
-     | [] -> Some (Leaf (r, g))
-     | a :: l0 ->
-       (match l0 with
-        | [] -> option_map (fun x -> Unary (r, g, x)) (solve a)
-        | b :: l1 ->
-          (match l1 with
-           | [] ->
-             (match solve a with
-              | Some x ->
-                option_map (fun x0 -> Binary (r, g, x, x0)) (solve b)
-              | None -> None)
-           | _ :: _ -> None)))
-  | None -> None
-
-(** val at_position :
-    nat -> sequent -> (sequent -> tree option) -> tree option **)
-
-let rec at_position i g f =
-  match i with
-  | O -> f g
-  | S k ->
-    (match adjacent k g with
-     | Some h ->
-       option_map (fun x -> Unary ((REx k), g, x)) (at_position k h f)
-     | None -> None)
-
-(** val universal_nu : sequent -> tree option **)
-
-let universal_nu g =
-  let close = fun s ->
-    match s with
-    | [] -> None
-    | y :: side ->
-      (match y with
-       | FZero -> None
-       | FTop -> None
-       | FBot -> None
-       | FOne -> None
-       | FAtom (_, _) -> None
-       | FVar _ -> None
-       | FPar (_, _) -> None
-       | FTensor (_, _) -> None
-       | FPlus (_, _) -> None
-       | FWith (_, _) -> None
-       | FMu _ -> None
-       | FNu body0 ->
-         (match body0 with
-          | FZero -> None
-          | FTop -> None
-          | FBot -> None
-          | FOne -> None
-          | FAtom (_, _) -> None
-          | FVar i ->
-            (match i with
-             | O ->
-               Some (Binary ((RCoind FTop), s, (Leaf (RTop, (FTop :: side))),
-                 (Leaf (RAx, (FZero :: (FTop :: []))))))
-             | S _ -> None)
-          | _ -> None))
+let branch_node_dec a b =
+  let { node_id = node_id0; parent_id = parent_id0; node_label =
+    node_label0 } = a
   in
-  first_success (fun i -> at_position i g close) (seq O (length g))
+  let { node_id = node_id1; parent_id = parent_id1; node_label =
+    node_label1 } = b
+  in
+  if Nat.eq_dec node_id0 node_id1
+  then if Nat.eq_dec parent_id0 parent_id1
+       then list_eq_dec Nat.eq_dec node_label0 node_label1
+       else false
+  else false
 
-(** val focus_visit :
-    nat -> formula list -> sequent list -> sequent -> tree option **)
+(** val monitor_dec : monitor -> monitor -> bool **)
 
-let rec focus_visit depth hints ancestors g =
-  match depth with
-  | O -> None
-  | S d ->
-    if existsb (sequent_eqb g) ancestors
-    then None
-    else let search_head = fun goal ->
-           first_success
-             (use_rule (focus_visit d hints (g :: ancestors)) goal)
-             (focused_rules hints goal)
+let monitor_dec a b =
+  match a with
+  | FixedMonitor accepts ->
+    (match b with
+     | FixedMonitor accepts0 -> bool_dec accepts accepts0
+     | CompactTree (_, _) -> false)
+  | CompactTree (nodes, colour0) ->
+    (match b with
+     | FixedMonitor _ -> false
+     | CompactTree (nodes0, colour1) ->
+       if list_eq_dec branch_node_dec nodes nodes0
+       then Nat.eq_dec colour0 colour1
+       else false)
+
+(** val colour : monitor -> nat **)
+
+let colour = function
+| FixedMonitor b -> if b then O else S O
+| CompactTree (_, k) -> k
+
+(** val state_set : buchi -> nat list -> nat list **)
+
+let state_set n xs =
+  inside_nat xs (seq O n.state_count)
+
+(** val initial : buchi -> monitor **)
+
+let initial n =
+  match state_set n n.starts with
+  | [] -> FixedMonitor false
+  | n0 :: l ->
+    CompactTree (({ node_id = (S O); parent_id = O; node_label =
+      (n0 :: l) } :: []), O)
+
+(** val advance : buchi -> letter -> branch_node list -> branch_node list **)
+
+let advance n l t =
+  map (fun x -> { node_id = x.node_id; parent_id = x.parent_id; node_label =
+    (state_set n (flat_map (n.buchi_step l) x.node_label)) }) t
+
+(** val max_id : branch_node list -> nat **)
+
+let max_id t =
+  fold_right Nat.max O (map (fun b -> b.node_id) t)
+
+(** val spawn :
+    (nat -> bool) -> branch_node list -> nat -> branch_node list **)
+
+let rec spawn acc nodes next_id =
+  match nodes with
+  | [] -> []
+  | x :: xs ->
+    (match filter acc x.node_label with
+     | [] -> spawn acc xs next_id
+     | n :: l ->
+       { node_id = next_id; parent_id = x.node_id; node_label =
+         (n :: l) } :: (spawn acc xs (S next_id)))
+
+(** val prune : branch_node list -> branch_node list -> branch_node list **)
+
+let rec prune done0 = function
+| [] -> done0
+| x :: xs ->
+  let par = x.parent_id in
+  let label0 =
+    if Nat.eqb par O
+    then x.node_label
+    else let parent = find (fun y -> Nat.eqb y.node_id par) done0 in
+         let older = filter (fun y -> Nat.eqb y.parent_id par) done0 in
+         let valid =
+           match parent with
+           | Some y -> inside_nat y.node_label x.node_label
+           | None -> []
          in
-         first_success (fun i -> at_position i g search_head)
-           (seq O (length g))
+         without_nat (flat_map (fun b -> b.node_label) older) valid
+  in
+  prune
+    (app done0 ({ node_id = x.node_id; parent_id = par; node_label =
+      label0 } :: []))
+    xs
 
-(** val checked_at0 : sequent -> tree option -> tree option **)
+(** val resetting : branch_node list -> branch_node -> bool **)
 
-let checked_at0 g = function
-| Some t -> if (&&) (check t) (sequent_eqb (root t) g) then Some t else None
-| None -> None
+let resetting nodes x =
+  let below =
+    flat_map (fun b -> b.node_label)
+      (filter (fun y -> Nat.eqb y.parent_id x.node_id) nodes)
+  in
+  (match x.node_label with
+   | [] -> false
+   | n :: l -> forallb (fun s -> has_nat s below) (n :: l))
 
-(** val focus : nat -> formula list -> sequent -> tree option **)
+(** val prune_reset : nat list -> nat list -> branch_node list -> nat list **)
 
-let focus depth hints g =
-  checked_at0 g (focus_visit depth hints [] g)
+let rec prune_reset green removed = function
+| [] -> removed
+| x :: xs ->
+  if (||)
+       ((||) (match x.node_label with
+              | [] -> true
+              | _ :: _ -> false)
+         (has_nat x.parent_id green))
+       (has_nat x.parent_id removed)
+  then prune_reset green (x.node_id :: removed) xs
+  else prune_reset green removed xs
 
-(** val next_pair : (nat * nat) -> nat * nat **)
+(** val lowest : nat -> nat list -> nat **)
 
-let next_pair = function
-| (x, y) -> (match x with
-             | O -> ((S y), O)
-             | S j -> (j, (S y)))
+let lowest limit xs =
+  fold_right Nat.min limit xs
 
-(** val walk_pairs : nat -> (nat * nat) -> nat * nat **)
+(** val compact_name : nat list -> nat -> nat **)
 
-let rec walk_pairs n p =
-  match n with
-  | O -> p
-  | S k -> walk_pairs k (next_pair p)
+let compact_name removed i =
+  sub i (length (filter (fun j -> Nat.ltb j i) removed))
 
-(** val unpack : nat -> nat * nat **)
+(** val piterman_step : buchi -> letter -> monitor -> monitor **)
 
-let unpack n =
-  walk_pairs n (O, O)
+let piterman_step n l = function
+| FixedMonitor b -> FixedMonitor b
+| CompactTree (t, _) ->
+  let q = advance n l t in
+  let nodes = prune [] (app q (spawn n.accepting q (S (max_id q)))) in
+  let green = map (fun b -> b.node_id) (filter (resetting nodes) nodes) in
+  let removed = prune_reset green [] nodes in
+  if has_nat (S O) removed
+  then FixedMonitor false
+  else let e = lowest (S n.state_count) removed in
+       let f = lowest (S n.state_count) green in
+       let c =
+         if Nat.ltb f e
+         then mul (S (S O)) (sub f (S O))
+         else sub (mul (S (S O)) e) (S (S (S O)))
+       in
+       let rename = compact_name removed in
+       CompactTree
+       ((map (fun x -> { node_id = (rename x.node_id); parent_id =
+          (rename x.parent_id); node_label = x.node_label })
+          (filter (fun x -> negb (has_nat x.node_id removed)) nodes)),
+       c)
 
-(** val read_formula : nat -> nat -> formula **)
+(** val equation_at : equation list -> nat -> equation **)
 
-let rec read_formula fuel n =
-  match fuel with
-  | O -> FZero
-  | S d ->
-    let (tag, v) = unpack n in
-    let binary = fun f ->
-      let (u, w) = unpack v in f (read_formula d u) (read_formula d w)
-    in
-    (match tag with
-     | O -> FZero
-     | S n0 ->
-       (match n0 with
-        | O -> FTop
-        | S n1 ->
-          (match n1 with
-           | O -> FBot
-           | S n2 ->
-             (match n2 with
-              | O -> FOne
-              | S n3 ->
-                (match n3 with
-                 | O -> FAtom (v, true)
-                 | S n4 ->
-                   (match n4 with
-                    | O -> FAtom (v, false)
-                    | S n5 ->
-                      (match n5 with
-                       | O -> FVar v
-                       | S n6 ->
-                         (match n6 with
-                          | O -> binary (fun x x0 -> FPar (x, x0))
-                          | S n7 ->
-                            (match n7 with
-                             | O -> binary (fun x x0 -> FTensor (x, x0))
-                             | S n8 ->
-                               (match n8 with
-                                | O -> binary (fun x x0 -> FPlus (x, x0))
-                                | S n9 ->
-                                  (match n9 with
-                                   | O -> binary (fun x x0 -> FWith (x, x0))
-                                   | S n10 ->
-                                     (match n10 with
-                                      | O -> FMu (read_formula d v)
-                                      | S n11 ->
-                                        (match n11 with
-                                         | O -> FNu (read_formula d v)
-                                         | S _ -> FZero)))))))))))))
+let equation_at g i =
+  nth i g { lhs = []; label = (CFin RTop); children = [] }
 
-(** val search_from : (nat -> 'a1 option) -> nat -> 'a1 **)
+(** val follow_port : equation list -> letter -> nat **)
 
-let rec search_from candidate i =
-  let o = candidate i in
-  (match o with
-   | Some a -> a
-   | None -> search_from candidate (S i))
+let follow_port g l =
+  nth l.letter_port (equation_at g l.letter_node).children O
 
-(** val search : (nat -> 'a1 option) -> 'a1 **)
+(** val unfolded : equation -> formula option **)
 
-let search candidate =
-  search_from candidate O
+let unfolded e =
+  match e.label with
+  | CFin r ->
+    (match r with
+     | RMu ->
+       (match e.lhs with
+        | [] -> None
+        | a :: _ -> (match a with
+                     | FMu _ -> Some a
+                     | _ -> None))
+     | _ -> None)
+  | CNu ->
+    (match e.lhs with
+     | [] -> None
+     | a :: _ -> (match a with
+                  | FNu _ -> Some a
+                  | _ -> None))
 
-(** val choices : formula list -> sequent -> rule list **)
+(** val blocked : formula list -> equation -> bool **)
 
-let choices alphabet g =
-  app (focused_rules alphabet g)
-    (app (map (fun x -> REx x) (seq O (length g)))
-      (flat_map (fun a -> map (fun k -> RCut (k, a)) (seq O (S (length g))))
-        alphabet))
+let blocked keys0 e =
+  match unfolded e with
+  | Some a -> existsb (formula_eqb a) keys0
+  | None -> false
 
-(** val solve_depth : formula list -> nat -> sequent -> tree option **)
+(** val unblocked_links :
+    equation list -> formula list -> letter -> ((nat * nat) * pevent) list **)
 
-let rec solve_depth alphabet d g =
-  match d with
-  | O -> None
-  | S k ->
-    if closed_seq g
-    then first_success (use_rule (solve_depth alphabet k) g)
-           (choices alphabet g)
-    else None
+let unblocked_links g keys0 l =
+  let e = equation_at g l.letter_node in
+  let ls =
+    port_links e l.letter_port (length (equation_at g (follow_port g l)).lhs)
+  in
+  if blocked keys0 e
+  then filter (fun pat ->
+         let (y, _) = pat in let (i, _) = y in negb (Nat.eqb i O)) ls
+  else ls
 
-(** val alphabet_at : formula list -> nat -> formula list **)
+(** val max_width : equation list -> nat **)
 
-let alphabet_at hints n =
-  nodup formula_dec (app hints (map (read_formula n) (seq O (S n))))
+let max_width g =
+  fold_right Nat.max O (map (fun e -> length e.lhs) g)
 
-(** val round : formula list -> sequent -> nat -> tree option **)
+(** val cutoffs : equation list -> nat list **)
 
-let round hints g n =
-  solve_depth (alphabet_at hints n) (S n) g
+let cutoffs g =
+  uniq_nat
+    (flat_map (fun e ->
+      match unfolded e with
+      | Some f ->
+        (match f with
+         | FNu b -> (formula_size (FNu b)) :: []
+         | _ -> [])
+      | None -> []) g)
 
-(** val fair_proof : formula list -> sequent -> tree **)
+(** val encode_state : nat -> nat -> nat -> nat **)
 
-let fair_proof hints g =
-  search (round hints g)
+let encode_state width slot mode =
+  add (mul slot width) mode
 
-(** val body : formula -> formula **)
+(** val cross_trace : nat list -> pevent -> nat -> nat -> nat list **)
 
-let body a =
-  FWith (a, (FVar O))
+let cross_trace sizes ev i j =
+  match observed (nth i sizes O) ev with
+  | Some hit0 ->
+    (encode_state (S (mul (S (S O)) (length sizes))) j
+      (if hit0
+       then add (S (S O)) (mul (S (S O)) i)
+       else add (S O) (mul (S (S O)) i))) :: []
+  | None -> []
 
-(** val greatest : formula -> formula **)
+(** val trace_buchi : equation list -> formula list -> nat list -> buchi **)
 
-let greatest a =
-  FNu (body a)
-
-(** val row_s : formula -> equation **)
-
-let row_s a =
-  { lhs = ((greatest a) :: ((dual a) :: [])); label = CNu; children = ((S
-    O) :: []) }
-
-(** val identity : formula -> tree **)
-
-let identity a =
-  Leaf (RAx, (a :: ((dual a) :: [])))
-
-(** val coinvariant_step : formula -> tree **)
-
-let coinvariant_step a =
-  Unary ((REx O), ((dual a) :: ((FWith (a, a)) :: [])), (Binary (RWith,
-    ((FWith (a, a)) :: ((dual a) :: [])), (identity a), (identity a))))
-
-(** val convert0 : formula -> tree **)
-
-let convert0 a =
-  Binary ((RCoind a), (row_s a).lhs, (identity a), (coinvariant_step a))
-
-(** val recognize0 : sequent -> tree option **)
-
-let recognize0 = function
-| [] -> None
-| f :: l ->
-  (match f with
-   | FNu body0 ->
-     (match body0 with
-      | FWith (a, b) ->
-        (match b with
-         | FVar i ->
-           (match i with
-            | O ->
-              (match l with
-               | [] -> None
-               | q :: l0 ->
-                 (match l0 with
-                  | [] ->
-                    if (&&) (scoped O a) (formula_eqb (dual a) q)
-                    then Some (convert0 a)
-                    else None
-                  | _ :: _ -> None))
-            | S _ -> None)
-         | _ -> None)
-      | _ -> None)
-   | _ -> None)
+let trace_buchi g keys0 slots0 =
+  let sizes = cutoffs g in
+  let choices = seq O (length sizes) in
+  let width = S (mul (S (S O)) (length sizes)) in
+  { state_count = (mul (max_width g) width); starts =
+  (map (fun i -> encode_state width i O) slots0); accepting = (fun s ->
+  let m = Nat.modulo s width in (&&) (Nat.ltb O m) (Nat.even m)); buchi_step =
+  (fun l s ->
+  let slot = Nat.div s width in
+  let mode = Nat.modulo s width in
+  flat_map (fun pat ->
+    let (y, ev) = pat in
+    let (i, j) = y in
+    if Nat.eqb i slot
+    then (match mode with
+          | O ->
+            (encode_state width j O) :: (flat_map (fun k ->
+                                          cross_trace sizes ev k j) choices)
+          | S k -> cross_trace sizes ev (Nat.div k (S (S O))) j)
+    else []) (unblocked_links g keys0 l)) }
 
 (** val consenv : formula -> (nat -> formula) -> nat -> formula **)
 
@@ -1616,23 +1650,23 @@ module ProofTerms =
     | FWith (a, b) ->
       ent_with (subst_env O s a) (subst_env O s b) (subst_env O t a)
         (subst_env O t b) (positive_env a s t h) (positive_env b s t h)
-    | FMu body0 ->
-      let b = subst_env (S O) s body0 in
-      let c = subst_env (S O) t body0 in
+    | FMu body ->
+      let b = subst_env (S O) s body in
+      let c = subst_env (S O) t body in
       ent_ind b (FMu c)
         (ent_trans (inst b (FMu c)) (inst c (FMu c)) (FMu c)
-          (positive_env body0 (consenv (FMu c) s) (consenv (FMu c) t)
+          (positive_env body (consenv (FMu c) s) (consenv (FMu c) t)
             (fun i0 ->
             match i0 with
             | O -> ent_id (consenv (FMu c) t O)
             | S n -> h n))
           (mu_pref c))
-    | FNu body0 ->
-      let b = subst_env (S O) s body0 in
-      let c = subst_env (S O) t body0 in
+    | FNu body ->
+      let b = subst_env (S O) s body in
+      let c = subst_env (S O) t body in
       ent_coind c (FNu b)
         (ent_trans (FNu b) (inst b (FNu b)) (inst c (FNu b)) (nu_post b)
-          (positive_env body0 (consenv (FNu b) s) (consenv (FNu b) t)
+          (positive_env body (consenv (FNu b) s) (consenv (FNu b) t)
             (fun i0 ->
             match i0 with
             | O -> ent_id (consenv (FNu b) t O)
@@ -1678,6 +1712,2968 @@ let try_nu_fold b g p =
             else None
        else None
   else None
+
+(** val lift_free : nat -> nat -> formula -> formula **)
+
+let rec lift_free depth amount a = match a with
+| FVar i -> if Nat.ltb i depth then FVar i else FVar (add i amount)
+| FPar (b, c) -> FPar ((lift_free depth amount b), (lift_free depth amount c))
+| FTensor (b, c) ->
+  FTensor ((lift_free depth amount b), (lift_free depth amount c))
+| FPlus (b, c) ->
+  FPlus ((lift_free depth amount b), (lift_free depth amount c))
+| FWith (b, c) ->
+  FWith ((lift_free depth amount b), (lift_free depth amount c))
+| FMu b -> FMu (lift_free (S depth) amount b)
+| FNu b -> FNu (lift_free (S depth) amount b)
+| _ -> a
+
+(** val plug : nat -> formula list -> formula -> formula **)
+
+let rec plug depth xs a = match a with
+| FVar i ->
+  if Nat.ltb i depth
+  then FVar i
+  else (match nth_error xs (sub i depth) with
+        | Some b -> lift_free O depth b
+        | None -> FVar (sub i (length xs)))
+| FPar (b, c) -> FPar ((plug depth xs b), (plug depth xs c))
+| FTensor (b, c) -> FTensor ((plug depth xs b), (plug depth xs c))
+| FPlus (b, c) -> FPlus ((plug depth xs b), (plug depth xs c))
+| FWith (b, c) -> FWith ((plug depth xs b), (plug depth xs c))
+| FMu b -> FMu (plug (S depth) xs b)
+| FNu b -> FNu (plug (S depth) xs b)
+| _ -> a
+
+(** val binder : bool -> formula -> formula **)
+
+let binder greatest b =
+  if greatest then FNu b else FMu b
+
+(** val eval : (nat -> formula) -> formula -> formula **)
+
+let eval env =
+  subst_env O env
+
+(** val bad_tree : tree **)
+
+let bad_tree =
+  Leaf (ROne, [])
+
+(** val seek : formula -> sequent -> nat option **)
+
+let rec seek a = function
+| [] -> None
+| b :: s ->
+  if formula_eqb a b then Some O else option_map (fun x -> S x) (seek a s)
+
+(** val erase : formula -> sequent -> sequent **)
+
+let rec erase a = function
+| [] -> []
+| b :: s -> if formula_eqb a b then s else b :: (erase a s)
+
+(** val erase_all : sequent -> sequent -> sequent **)
+
+let rec erase_all xs g =
+  match xs with
+  | [] -> g
+  | x :: rest -> erase_all rest (erase x g)
+
+(** val pull : nat -> nat -> tree -> tree **)
+
+let rec pull start steps t =
+  match steps with
+  | O -> t
+  | S k ->
+    (match adjacent (add start k) (root t) with
+     | Some h -> pull start k (Unary ((REx (add start k)), h, t))
+     | None -> bad_tree)
+
+(** val reorder_from : nat -> sequent -> tree -> tree **)
+
+let rec reorder_from pre want p =
+  match want with
+  | [] -> p
+  | a :: rest ->
+    (match seek a (skipn pre (root p)) with
+     | Some k -> reorder_from (S pre) rest (pull pre k p)
+     | None -> bad_tree)
+
+(** val reorder : sequent -> tree -> tree **)
+
+let reorder g p =
+  if sequent_eqb g (root p)
+  then p
+  else let q = reorder_from O g p in
+       if sequent_eqb g (root q) then q else bad_tree
+
+(** val intro_bot : tree -> tree **)
+
+let intro_bot p =
+  Unary (RBot, (FBot :: (root p)), p)
+
+(** val intro_par : formula -> formula -> tree -> tree **)
+
+let intro_par a b p =
+  let g = erase_all (a :: (b :: [])) (root p) in
+  Unary (RPar, ((FPar (a, b)) :: g), (reorder (a :: (b :: g)) p))
+
+(** val intro_tensor : formula -> formula -> tree -> tree -> tree **)
+
+let intro_tensor a b p q =
+  let g = erase a (root p) in
+  let h = erase b (root q) in
+  Binary ((RTensor (length g)), ((FTensor (a, b)) :: (app g h)),
+  (reorder (a :: g) p), (reorder (b :: h) q))
+
+(** val intro_with : formula -> formula -> tree -> tree -> tree **)
+
+let intro_with a b p q =
+  let g = erase a (root p) in
+  Binary (RWith, ((FWith (a, b)) :: g), (reorder (a :: g) p),
+  (reorder (b :: g) q))
+
+(** val intro_plus : bool -> formula -> formula -> tree -> tree **)
+
+let intro_plus left a b p =
+  let principal = if left then a else b in
+  let g = erase principal (root p) in
+  Unary ((if left then RPlusL else RPlusR), ((FPlus (a, b)) :: g),
+  (reorder (principal :: g) p))
+
+(** val cut_on : formula -> tree -> tree -> tree **)
+
+let cut_on a p q =
+  let g = erase a (root p) in
+  let h = erase (dual a) (root q) in
+  Binary ((RCut ((length g), a)), (app g h), (reorder (a :: g) p),
+  (reorder ((dual a) :: h) q))
+
+(** val identity_on : formula -> tree **)
+
+let identity_on a =
+  Leaf (RAx, ((dual a) :: (a :: [])))
+
+(** val par_list : formula list -> formula **)
+
+let rec par_list = function
+| [] -> FBot
+| a :: rest -> (match rest with
+                | [] -> a
+                | _ :: _ -> FPar (a, (par_list rest)))
+
+(** val pack : formula list -> tree -> tree **)
+
+let rec pack xs p =
+  match xs with
+  | [] -> intro_bot p
+  | a :: rest ->
+    (match rest with
+     | [] -> reorder (a :: (erase a (root p))) p
+     | _ :: _ -> intro_par a (par_list rest) (pack rest p))
+
+(** val par_identity : formula list -> tree **)
+
+let rec par_identity = function
+| [] -> Leaf (ROne, (FOne :: []))
+| a :: rest ->
+  (match rest with
+   | [] -> identity_on a
+   | _ :: _ ->
+     intro_tensor (dual a) (dual (par_list rest)) (identity_on a)
+       (par_identity rest))
+
+(** val unpack : formula list -> tree -> tree **)
+
+let unpack xs p =
+  cut_on (par_list xs) p (par_identity xs)
+
+(** val trans : formula -> formula -> formula -> tree -> tree -> tree **)
+
+let trans a b c p q =
+  reorder ((dual a) :: (c :: [])) (cut_on b p q)
+
+(** val rewrite_context : formula -> formula -> tree -> tree -> tree **)
+
+let rewrite_context a b p w =
+  cut_on a p (reorder ((dual a) :: (b :: [])) w)
+
+(** val ent_tensor_tree :
+    formula -> formula -> formula -> formula -> tree -> tree -> tree **)
+
+let ent_tensor_tree a b c d p q =
+  let t = intro_tensor c d p q in
+  reorder ((dual (FTensor (a, b))) :: ((FTensor (c, d)) :: []))
+    (intro_par (dual a) (dual b) t)
+
+(** val ent_par_tree :
+    formula -> formula -> formula -> formula -> tree -> tree -> tree **)
+
+let ent_par_tree a b c d p q =
+  let t = intro_tensor (dual a) (dual b) p q in
+  reorder ((dual (FPar (a, b))) :: ((FPar (c, d)) :: [])) (intro_par c d t)
+
+(** val ent_plus_tree :
+    formula -> formula -> formula -> formula -> tree -> tree -> tree **)
+
+let ent_plus_tree a b c d p q =
+  reorder ((dual (FPlus (a, b))) :: ((FPlus (c, d)) :: []))
+    (intro_with (dual a) (dual b) (intro_plus true c d p)
+      (intro_plus false c d q))
+
+(** val ent_with_tree :
+    formula -> formula -> formula -> formula -> tree -> tree -> tree **)
+
+let ent_with_tree a b c d p q =
+  reorder ((dual (FWith (a, b))) :: ((FWith (c, d)) :: []))
+    (intro_with c d (intro_plus true (dual a) (dual b) p)
+      (intro_plus false (dual a) (dual b) q))
+
+(** val coind_tree : formula -> formula -> tree -> tree **)
+
+let coind_tree body c p =
+  reorder ((dual c) :: ((FNu body) :: [])) (Binary ((RCoind c), ((FNu
+    body) :: ((dual c) :: [])), (Leaf (RAx, (c :: ((dual c) :: [])))),
+    (reorder ((dual c) :: ((inst body c) :: [])) p)))
+
+(** val ind_tree : formula -> formula -> tree -> tree **)
+
+let ind_tree body c p =
+  let b = dual body in
+  Binary ((RCoind (dual c)), ((FNu b) :: (c :: [])), (identity_on c),
+  (reorder (c :: ((inst b (dual c)) :: [])) p))
+
+(** val mu_in_tree : formula -> tree **)
+
+let mu_in_tree b =
+  let a = FMu b in
+  let v = inst b a in
+  reorder ((dual v) :: (a :: [])) (Unary (RMu, (a :: ((dual v) :: [])), (Leaf
+    (RAx, (v :: ((dual v) :: []))))))
+
+(** val nu_out_tree : formula -> tree **)
+
+let nu_out_tree b =
+  let a = FNu b in
+  let v = inst b a in Unary (RMu, ((dual a) :: (v :: [])), (identity_on v))
+
+(** val map_ent :
+    formula -> (nat -> formula) -> (nat -> formula) -> (nat -> tree) -> tree **)
+
+let rec map_ent f s t hyp =
+  let a = eval s f in
+  let b = eval t f in
+  if formula_eqb a b
+  then identity_on a
+  else (match f with
+        | FVar i -> hyp i
+        | FPar (a0, b0) ->
+          ent_par_tree (eval s a0) (eval s b0) (eval t a0) (eval t b0)
+            (map_ent a0 s t hyp) (map_ent b0 s t hyp)
+        | FTensor (a0, b0) ->
+          ent_tensor_tree (eval s a0) (eval s b0) (eval t a0) (eval t b0)
+            (map_ent a0 s t hyp) (map_ent b0 s t hyp)
+        | FPlus (a0, b0) ->
+          ent_plus_tree (eval s a0) (eval s b0) (eval t a0) (eval t b0)
+            (map_ent a0 s t hyp) (map_ent b0 s t hyp)
+        | FWith (a0, b0) ->
+          ent_with_tree (eval s a0) (eval s b0) (eval t a0) (eval t b0)
+            (map_ent a0 s t hyp) (map_ent b0 s t hyp)
+        | FMu g ->
+          let gs = subst_env (S O) s g in
+          let gt = subst_env (S O) t g in
+          let c = FMu gt in
+          let w =
+            map_ent g (consenv c s) (consenv c t) (fun i ->
+              match i with
+              | O -> identity_on c
+              | S j -> hyp j)
+          in
+          ind_tree gs c (trans (inst gs c) (inst gt c) c w (mu_in_tree gt))
+        | FNu g ->
+          let gs = subst_env (S O) s g in
+          let gt = subst_env (S O) t g in
+          let c = FNu gs in
+          let w =
+            map_ent g (consenv c s) (consenv c t) (fun i ->
+              match i with
+              | O -> identity_on c
+              | S j -> hyp j)
+          in
+          coind_tree gt c (trans c (inst gs c) (inst gt c) (nu_out_tree gs) w)
+        | _ -> identity_on a)
+
+(** val map_inst : formula -> formula -> formula -> tree -> tree **)
+
+let map_inst b a c w =
+  map_ent b (consenv a (fun _ -> FZero)) (consenv c (fun _ -> FZero))
+    (fun i -> match i with
+              | O -> w
+              | S _ -> identity_on FZero)
+
+(** val unfold_pair : formula -> tree * tree **)
+
+let unfold_pair a = match a with
+| FMu b ->
+  let v = inst b a in
+  let w = mu_in_tree b in ((ind_tree b v (map_inst b v a w)), w)
+| FNu b ->
+  let v = inst b a in
+  let w = nu_out_tree b in (w, (coind_tree b v (map_inst b a v w)))
+| _ -> ((identity_on a), (identity_on a))
+
+(** val bound_scalar : bool -> formula -> formula -> tree -> tree **)
+
+let bound_scalar greatest a cand p =
+  match a with
+  | FMu g -> ind_tree g cand p
+  | FNu g -> coind_tree g cand p
+  | _ ->
+    if greatest
+    then reorder ((dual cand) :: (a :: [])) p
+    else reorder ((dual a) :: (cand :: [])) p
+
+(** val meet_list : formula list -> formula **)
+
+let rec meet_list = function
+| [] -> FTop
+| a :: rest ->
+  (match rest with
+   | [] -> a
+   | _ :: _ -> FWith (a, (meet_list rest)))
+
+(** val join_list : formula list -> formula **)
+
+let rec join_list = function
+| [] -> FZero
+| a :: rest ->
+  (match rest with
+   | [] -> a
+   | _ :: _ -> FPlus (a, (join_list rest)))
+
+(** val meet_into : formula -> formula list -> tree list -> tree **)
+
+let rec meet_into a xs each =
+  match xs with
+  | [] -> Leaf (RTop, (FTop :: ((dual a) :: [])))
+  | b :: rest ->
+    (match rest with
+     | [] -> (match each with
+              | [] -> bad_tree
+              | p :: _ -> p)
+     | _ :: _ ->
+       (match each with
+        | [] -> bad_tree
+        | p :: ps ->
+          reorder ((dual a) :: ((meet_list xs) :: []))
+            (intro_with b (meet_list rest) p (meet_into a rest ps))))
+
+(** val join_from : formula list -> formula -> tree list -> tree **)
+
+let rec join_from xs b each =
+  match xs with
+  | [] -> Leaf (RTop, (FTop :: (b :: [])))
+  | a :: rest ->
+    (match rest with
+     | [] -> (match each with
+              | [] -> bad_tree
+              | p :: _ -> p)
+     | _ :: _ ->
+       (match each with
+        | [] -> bad_tree
+        | p :: ps ->
+          intro_with (dual a) (dual (join_list rest)) p (join_from rest b ps)))
+
+(** val join_inj : formula list -> nat -> tree **)
+
+let rec join_inj xs i =
+  match xs with
+  | [] -> bad_tree
+  | a :: rest ->
+    (match rest with
+     | [] -> identity_on a
+     | _ :: _ ->
+       let f = join_list rest in
+       (match i with
+        | O ->
+          reorder ((dual a) :: ((join_list xs) :: []))
+            (intro_plus true a f (identity_on a))
+        | S j ->
+          reorder ((dual (nth j rest FZero)) :: ((join_list xs) :: []))
+            (intro_plus false a f (join_inj rest j))))
+
+(** val meet_proj : formula list -> nat -> tree **)
+
+let meet_proj xs i =
+  reorder ((dual (meet_list xs)) :: ((nth i xs FTop) :: []))
+    (join_inj (map dual xs) i)
+
+type 'x table0 = (nat * 'x) list
+
+(** val get : 'a1 -> 'a1 table0 -> nat -> 'a1 **)
+
+let rec get fallback xs k =
+  match xs with
+  | [] -> fallback
+  | p :: rest ->
+    let (j, v) = p in if Nat.eqb k j then v else get fallback rest k
+
+(** val at_value : formula table0 -> nat -> formula **)
+
+let at_value xs =
+  get FZero xs
+
+(** val at_proof : tree table0 -> nat -> tree **)
+
+let at_proof xs =
+  get bad_tree xs
+
+(** val locate : nat -> nat list -> nat option **)
+
+let rec locate k = function
+| [] -> None
+| j :: rest ->
+  if Nat.eqb k j then Some O else option_map (fun x -> S x) (locate k rest)
+
+type expr =
+| Constant of formula
+| Reference of nat
+| EPar of expr * expr
+| ETensor of expr * expr
+| EPlus of expr * expr
+| EWith of expr * expr
+
+(** val encode : nat list -> expr -> formula **)
+
+let rec encode binds = function
+| Constant f -> f
+| Reference k ->
+  FVar (match locate k binds with
+        | Some i -> i
+        | None -> add (length binds) k)
+| EPar (b, c) -> FPar ((encode binds b), (encode binds c))
+| ETensor (b, c) -> FTensor ((encode binds b), (encode binds c))
+| EPlus (b, c) -> FPlus ((encode binds b), (encode binds c))
+| EWith (b, c) -> FWith ((encode binds b), (encode binds c))
+
+(** val dual_expr : expr -> expr **)
+
+let rec dual_expr = function
+| Constant f -> Constant (dual f)
+| Reference k -> Reference k
+| EPar (b, c) -> ETensor ((dual_expr b), (dual_expr c))
+| ETensor (b, c) -> EPar ((dual_expr b), (dual_expr c))
+| EPlus (b, c) -> EWith ((dual_expr b), (dual_expr c))
+| EWith (b, c) -> EPlus ((dual_expr b), (dual_expr c))
+
+(** val rename_expr : (nat -> nat) -> expr -> expr **)
+
+let rec rename_expr rho = function
+| Constant f -> Constant f
+| Reference k -> Reference (rho k)
+| EPar (b, c) -> EPar ((rename_expr rho b), (rename_expr rho c))
+| ETensor (b, c) -> ETensor ((rename_expr rho b), (rename_expr rho c))
+| EPlus (b, c) -> EPlus ((rename_expr rho b), (rename_expr rho c))
+| EWith (b, c) -> EWith ((rename_expr rho b), (rename_expr rho c))
+
+(** val eval_expr : expr -> formula table0 -> formula **)
+
+let eval_expr a env =
+  eval (at_value env) (encode [] a)
+
+(** val expr_map :
+    expr -> formula table0 -> formula table0 -> (nat -> tree) -> tree **)
+
+let expr_map a s t w =
+  map_ent (encode [] a) (at_value s) (at_value t) w
+
+type row = { name : nat; rank : nat; rhs : expr }
+
+(** val even_rank : row -> bool **)
+
+let even_rank r =
+  Nat.even r.rank
+
+(** val insert_row : row -> row list -> row list **)
+
+let rec insert_row r rows0 = match rows0 with
+| [] -> r :: []
+| h :: rest ->
+  if Nat.leb r.rank h.rank then r :: rows0 else h :: (insert_row r rest)
+
+(** val sort_rows : row list -> row list **)
+
+let rec sort_rows = function
+| [] -> []
+| r :: rest -> insert_row r (sort_rows rest)
+
+(** val uses : nat -> formula -> bool **)
+
+let rec uses idx = function
+| FVar i -> Nat.eqb idx i
+| FPar (c, d) -> (||) (uses idx c) (uses idx d)
+| FTensor (c, d) -> (||) (uses idx c) (uses idx d)
+| FPlus (c, d) -> (||) (uses idx c) (uses idx d)
+| FWith (c, d) -> (||) (uses idx c) (uses idx d)
+| FMu c -> uses (S idx) c
+| FNu c -> uses (S idx) c
+| _ -> false
+
+(** val scalar : bool -> formula -> formula **)
+
+let scalar greatest b =
+  if uses O b
+  then if formula_eqb b (FVar O)
+       then if greatest then FTop else FZero
+       else binder greatest b
+  else plug O (FZero :: []) b
+
+(** val outer_body :
+    row -> row list -> nat list -> formula list -> formula **)
+
+let outer_body r rows0 params inner =
+  plug O (rev inner)
+    (encode (app (rev (map (fun r0 -> r0.name) (r :: rows0))) params) r.rhs)
+
+(** val solve_open_context : row list -> nat list -> formula list **)
+
+let rec solve_open_context rows0 params =
+  match rows0 with
+  | [] -> []
+  | r :: rest ->
+    let inner = solve_open_context rest (r.name :: params) in
+    let a = scalar (even_rank r) (outer_body r rest params inner) in
+    a :: (map (plug O (a :: [])) inner)
+
+(** val solve_open : row list -> formula list **)
+
+let solve_open rows0 =
+  solve_open_context rows0 []
+
+(** val open_table : row list -> (nat * formula) list **)
+
+let open_table rows0 =
+  combine (map (fun r -> r.name) rows0) (solve_open rows0)
+
+(** val solve : row list -> formula table0 -> formula table0 **)
+
+let solve rows0 env =
+  map (fun pat -> let (k, b) = pat in (k, (eval (at_value env) b)))
+    (open_table rows0)
+
+(** val valuation : row list -> formula table0 -> (nat * formula) list **)
+
+let valuation rows0 env =
+  app (solve rows0 env) env
+
+(** val heads : row list -> formula table0 -> row -> formula **)
+
+let heads rows0 env r =
+  eval_expr r.rhs (valuation rows0 env)
+
+(** val value : row list -> formula table0 -> nat -> formula **)
+
+let value rows0 env k =
+  at_value (valuation rows0 env) k
+
+(** val infer_bound :
+    row -> row list -> formula table0 -> formula -> tree -> tree **)
+
+let infer_bound r rest env c p =
+  let b =
+    subst_env (S O) (at_value env)
+      (outer_body r rest [] (solve_open_context rest (r.name :: [])))
+  in
+  let a = scalar (even_rank r) b in
+  if uses O b
+  then if formula_eqb b (FVar O)
+       then if even_rank r
+            then reorder ((dual c) :: (FTop :: [])) (Leaf (RTop,
+                   (FTop :: ((dual c) :: []))))
+            else Leaf (RTop, (FTop :: (c :: [])))
+       else bound_scalar (even_rank r) a c p
+  else if even_rank r
+       then reorder ((dual c) :: (a :: [])) p
+       else reorder ((dual a) :: (c :: [])) p
+
+(** val inferred : row -> row list -> formula table0 -> tree * tree **)
+
+let inferred r rows0 env =
+  let a = value rows0 env r.name in
+  let b = heads rows0 env r in
+  if formula_eqb a b
+  then ((identity_on a), (identity_on a))
+  else unfold_pair a
+
+(** val evidence :
+    formula table0 -> formula table0 -> tree table0 -> nat -> tree **)
+
+let evidence s t proofs i =
+  if formula_eqb (at_value s i) (at_value t i)
+  then identity_on (at_value s i)
+  else at_proof proofs i
+
+(** val map_values :
+    row list -> formula table0 -> formula table0 -> (nat -> tree) -> tree
+    table0 **)
+
+let map_values rows0 s t p =
+  map (fun pat ->
+    let (i, f) = pat in (i, (map_ent f (at_value s) (at_value t) p)))
+    (open_table rows0)
+
+(** val compose_tables :
+    nat list -> formula table0 -> formula table0 -> formula table0 -> tree
+    table0 -> tree table0 -> tree table0 **)
+
+let compose_tables ks s t u p q =
+  map (fun i -> (i,
+    (trans (at_value s i) (at_value t i) (at_value u i) (evidence s t p i)
+      (evidence t u q i))))
+    ks
+
+(** val block_bound :
+    bool -> row list -> row list -> formula table0 -> formula table0 -> tree
+    table0 -> tree table0 **)
+
+let rec block_bound greatest block inner env candidate prem =
+  match block with
+  | [] -> []
+  | r :: rs ->
+    let x = r.name in
+    let c = at_value candidate x in
+    let y = (x, c) :: env in
+    let tail = app rs inner in
+    let source0 = app candidate (valuation inner (app candidate env)) in
+    let midway = valuation tail y in
+    let inner_e = block_bound greatest rs inner y candidate prem in
+    let m =
+      if greatest
+      then map_values inner source0 midway (evidence source0 midway inner_e)
+      else map_values inner midway source0 (evidence midway source0 inner_e)
+    in
+    let u = eval_expr r.rhs source0 in
+    let v = eval_expr r.rhs midway in
+    let p =
+      if greatest
+      then trans c u v (at_proof prem x)
+             (expr_map r.rhs source0 midway
+               (evidence source0 midway (app inner_e m)))
+      else trans v u c
+             (expr_map r.rhs midway source0
+               (evidence midway source0 (app inner_e m)))
+             (at_proof prem x)
+    in
+    let head_proof = infer_bound r tail env c p in
+    let all = valuation (r :: tail) env in
+    let end_env = (x, (at_value all x)) :: env in
+    let end_e =
+      if greatest
+      then map_values tail y end_env
+             (evidence y end_env ((x, head_proof) :: []))
+      else map_values tail end_env y
+             (evidence end_env y ((x, head_proof) :: []))
+    in
+    (x,
+    head_proof) :: (if greatest
+                    then compose_tables (map (fun r0 -> r0.name) rs) source0
+                           midway all inner_e end_e
+                    else compose_tables (map (fun r0 -> r0.name) rs) all
+                           midway source0 end_e inner_e)
+
+(** val among : nat -> nat list -> bool **)
+
+let among k ks =
+  existsb (Nat.eqb k) ks
+
+(** val without_keys : nat list -> row list -> row list **)
+
+let without_keys ks =
+  filter (fun r -> negb (among r.name ks))
+
+(** val without : nat -> row list -> row list **)
+
+let without k =
+  without_keys (k :: [])
+
+(** val values_of : nat list -> formula table0 -> (nat * formula) list **)
+
+let values_of ns vals =
+  map (fun i -> (i, (at_value vals i))) ns
+
+(** val pin_block :
+    bool -> row list -> formula table0 -> nat list -> tree table0 * tree
+    table0 **)
+
+let pin_block greatest rows0 env pins =
+  let a = valuation rows0 env in
+  let pinned = without_keys pins rows0 in
+  let pinned_env = app (values_of pins a) env in
+  let b = valuation pinned pinned_env in
+  let comparison0 = fun rs e r ->
+    if greatest then fst (inferred r rs e) else snd (inferred r rs e)
+  in
+  let near =
+    block_bound greatest pinned [] pinned_env a
+      (map (fun r -> (r.name, (comparison0 rows0 env r))) pinned)
+  in
+  let premise = fun r ->
+    if among r.name pins
+    then let c = at_value a r.name in
+         let x = eval_expr r.rhs a in
+         let y = eval_expr r.rhs b in
+         let w = comparison0 rows0 env r in
+         if greatest
+         then trans c x y w (expr_map r.rhs a b (evidence a b near))
+         else trans y x c (expr_map r.rhs b a (evidence b a near)) w
+    else comparison0 pinned pinned_env r
+  in
+  let far =
+    block_bound greatest rows0 [] env b
+      (map (fun r -> (r.name, (premise r))) rows0)
+  in
+  if greatest then (near, far) else (far, near)
+
+(** val pin_exact_many :
+    row list -> formula table0 -> nat list -> tree table0 * tree table0 **)
+
+let rec pin_exact_many rows0 env pins =
+  match rows0 with
+  | [] -> ([], [])
+  | r :: tail ->
+    let node = r.name in
+    let a_all = valuation rows0 env in
+    let a = at_value a_all node in
+    let new_env = app (values_of pins a_all) env in
+    let new_tail = without_keys pins tail in
+    let b_rows = without_keys pins rows0 in
+    let b_all = valuation b_rows new_env in
+    let b = at_value b_all node in
+    let ks = map (fun r0 -> r0.name) new_tail in
+    if forallb (fun j -> formula_eqb (at_value a_all j) (at_value b_all j))
+         (map (fun r0 -> r0.name) b_rows)
+    then let ids =
+           map (fun j -> (j, (identity_on (at_value a_all j))))
+             (map (fun r0 -> r0.name) b_rows)
+         in
+         (ids, ids)
+    else if among node pins
+         then pin_exact_many tail ((node, a) :: env)
+                (remove Nat.eq_dec node pins)
+         else let greatest = even_rank r in
+              if forallb (fun z -> eqb greatest (even_rank z)) tail
+              then pin_block greatest rows0 env pins
+              else let a_env = (node, a) :: env in
+                   let a_new_env = (node, a) :: new_env in
+                   let a_pin = valuation new_tail a_new_env in
+                   let (ax, xa) = pin_exact_many tail a_env pins in
+                   let fa = eval_expr r.rhs a_all in
+                   let ga = eval_expr r.rhs a_pin in
+                   let a_eq = inferred r rows0 env in
+                   let a_g =
+                     trans a fa ga (fst a_eq)
+                       (expr_map r.rhs a_all a_pin (evidence a_all a_pin ax))
+                   in
+                   let g_a =
+                     trans ga fa a
+                       (expr_map r.rhs a_pin a_all (evidence a_pin a_all xa))
+                       (snd a_eq)
+                   in
+                   let near =
+                     infer_bound r new_tail new_env a
+                       (if greatest then a_g else g_a)
+                   in
+                   let b_env = (node, b) :: env in
+                   let b_old = valuation tail b_env in
+                   let at_cb = (node, b) :: (app (values_of pins b_old) env)
+                   in
+                   let at_c = (node, b) :: new_env in
+                   let cb_pin = valuation new_tail at_cb in
+                   let (bx, xb) = pin_exact_many tail b_env pins in
+                   let cb_cmp =
+                     if greatest
+                     then map_values tail a_env b_env
+                            (evidence a_env b_env ((node, near) :: []))
+                     else map_values tail b_env a_env
+                            (evidence b_env a_env ((node, near) :: []))
+                   in
+                   let far =
+                     if greatest
+                     then let step =
+                            map_values new_tail at_c at_cb
+                              (evidence at_c at_cb cb_cmp)
+                          in
+                          let cp =
+                            compose_tables ks b_all cb_pin b_old step xb
+                          in
+                          let next =
+                            expr_map r.rhs b_all b_old
+                              (evidence b_all b_old (app cp cb_cmp))
+                          in
+                          let gb = eval_expr r.rhs b_all in
+                          let fb = eval_expr r.rhs b_old in
+                          infer_bound r tail env b
+                            (trans b gb fb (fst (inferred r b_rows new_env))
+                              next)
+                     else let step =
+                            map_values new_tail at_cb at_c
+                              (evidence at_cb at_c cb_cmp)
+                          in
+                          let cp =
+                            compose_tables ks b_old cb_pin b_all bx step
+                          in
+                          let next =
+                            expr_map r.rhs b_old b_all
+                              (evidence b_old b_all (app cp cb_cmp))
+                          in
+                          let gb = eval_expr r.rhs b_all in
+                          let fb = eval_expr r.rhs b_old in
+                          infer_bound r tail env b
+                            (trans fb gb b next
+                              (snd (inferred r b_rows new_env)))
+                   in
+                   let ab = if greatest then near else far in
+                   let ba = if greatest then far else near in
+                   let nb_env = (node, b) :: new_env in
+                   let m_ab =
+                     map_values new_tail a_new_env nb_env
+                       (evidence a_new_env nb_env ((node, ab) :: []))
+                   in
+                   let m_ba =
+                     map_values new_tail nb_env a_new_env
+                       (evidence nb_env a_new_env ((node, ba) :: []))
+                   in
+                   (((node,
+                   ab) :: (compose_tables ks a_all a_pin b_all ax m_ab)),
+                   ((node,
+                   ba) :: (compose_tables ks b_all a_pin a_all m_ba xa)))
+
+(** val lookup_row : row list -> nat -> row **)
+
+let lookup_row rows0 i =
+  match find (fun r -> Nat.eqb r.name i) rows0 with
+  | Some r -> r
+  | None -> { name = i; rank = O; rhs = (Constant FZero) }
+
+(** val block_of : nat -> row list -> row list **)
+
+let block_of p =
+  filter (fun r -> Nat.eqb r.rank p)
+
+(** val after_block : nat -> row list -> row list **)
+
+let after_block p =
+  filter (fun r -> negb (Nat.eqb r.rank p))
+
+(** val duplicate :
+    (nat -> nat) -> row list -> formula table0 -> formula table0 **)
+
+let duplicate pi rows0 values =
+  map (fun r -> (r.name, (at_value values (pi r.name)))) rows0
+
+(** val fibre : row list -> (nat -> nat) -> nat -> row list **)
+
+let fibre rs pi k =
+  filter (fun r -> Nat.eqb (pi r.name) k) rs
+
+(** val index_of_row : nat -> row list -> nat **)
+
+let rec index_of_row x = function
+| [] -> O
+| r :: rest -> if Nat.eqb x r.name then O else S (index_of_row x rest)
+
+(** val copy_values :
+    nat -> row list -> row list -> (nat -> nat) -> formula table0 -> formula
+    table0 -> tree table0 * tree table0 **)
+
+let rec copy_values fuel original copied pi env env' =
+  match fuel with
+  | O -> ([], [])
+  | S n ->
+    (match original with
+     | [] -> ([], [])
+     | r :: _ ->
+       let p = r.rank in
+       let greatest = even_rank r in
+       let os = block_of p original in
+       let is = after_block p original in
+       let cs = block_of p copied in
+       let js = after_block p copied in
+       let va = valuation original env in
+       let vb = valuation copied env' in
+       let vba = duplicate pi cs va in
+       let va_all = app (duplicate pi copied va) env' in
+       if forallb (fun r0 ->
+            formula_eqb (at_value va_all r0.name) (at_value vb r0.name))
+            copied
+       then let t =
+              map (fun r0 -> (r0.name, (identity_on (at_value vb r0.name))))
+                copied
+            in
+            (t, t)
+       else let fib = fun k -> fibre cs pi k in
+            let vals = fun k -> map (fun z -> at_value vb z.name) (fib k) in
+            let reduced =
+              map (fun z -> (z.name,
+                (if greatest
+                 then join_list (vals z.name)
+                 else meet_list (vals z.name))))
+                os
+            in
+            let vreduced = duplicate pi cs reduced in
+            let nba = valuation js (app vba env') in
+            let nm = valuation is (app reduced env) in
+            let nbm = valuation js (app vreduced env') in
+            let (up_a, down_a) =
+              copy_values n is js pi (app va env) (app vba env')
+            in
+            let (up_m, down_m) =
+              copy_values n is js pi (app reduced env) (app vreduced env')
+            in
+            let lift_m = app (duplicate pi copied nm) env' in
+            let near =
+              block_bound greatest cs js env' vba
+                (map (fun z ->
+                  let k = pi z.name in
+                  let y = at_value va k in
+                  let rz = lookup_row original k in
+                  let ra = eval_expr rz.rhs va in
+                  let rb = eval_expr z.rhs nba in
+                  let ev = inferred rz original env in
+                  (z.name,
+                  (if greatest
+                   then trans y ra rb (fst ev)
+                          (expr_map z.rhs va_all nba
+                            (evidence va_all nba up_a))
+                   else trans rb ra y
+                          (expr_map z.rhs nba va_all
+                            (evidence nba va_all down_a))
+                          (snd ev))))
+                  cs)
+            in
+            let glb =
+              map (fun z ->
+                let key = z.name in
+                let k = pi key in
+                let i = index_of_row key (fib k) in
+                (key,
+                (if greatest
+                 then join_inj (vals k) i
+                 else meet_proj (vals k) i)))
+                cs
+            in
+            let vm_iso =
+              if greatest
+              then map_values js (app vb env') (app vreduced env')
+                     (evidence vb nbm glb)
+              else map_values js (app vreduced env') (app vb env')
+                     (evidence nbm vb glb)
+            in
+            let med =
+              block_bound greatest os is env reduced
+                (map (fun z ->
+                  let k = z.name in
+                  let b = eval_expr z.rhs nm in
+                  let each =
+                    map (fun q ->
+                      let j = q.name in
+                      let old = at_value vb j in
+                      let rb = eval_expr q.rhs vb in
+                      let rm = eval_expr q.rhs nbm in
+                      let ev = inferred q copied env' in
+                      if greatest
+                      then trans old rm b
+                             (trans old rb rm (fst ev)
+                               (expr_map q.rhs vb nbm
+                                 (evidence vb nbm (app glb vm_iso))))
+                             (expr_map q.rhs nbm lift_m
+                               (evidence nbm lift_m down_m))
+                      else trans b rm old
+                             (expr_map q.rhs lift_m nbm
+                               (evidence lift_m nbm up_m))
+                             (trans rm rb old
+                               (expr_map q.rhs nbm vb
+                                 (evidence nbm vb (app glb vm_iso)))
+                               (snd ev)))
+                      (fib k)
+                  in
+                  (k,
+                  (if greatest
+                   then join_from (vals k) b each
+                   else meet_into b (vals k) each)))
+                  os)
+            in
+            let far =
+              map (fun z ->
+                let j = z.name in
+                let k = pi j in
+                let a = at_value va k in
+                let b = at_value vb j in
+                let m = at_value reduced k in
+                (j,
+                (if greatest
+                 then trans b m a (at_proof glb j) (at_proof med k)
+                 else trans a m b (at_proof med k) (at_proof glb j))))
+                cs
+            in
+            if greatest
+            then let change_up =
+                   map_values js (app vba env') (app vb env')
+                     (evidence nba vb near)
+                 in
+                 let change_down =
+                   map_values js (app vb env') (app vba env')
+                     (evidence vb nba far)
+                 in
+                 ((app near
+                    (compose_tables (map (fun r0 -> r0.name) js) va_all nba vb
+                      up_a change_up)),
+                 (app far
+                   (compose_tables (map (fun r0 -> r0.name) js) vb nba va_all
+                     change_down down_a)))
+            else let change_up =
+                   map_values js (app vba env') (app vb env')
+                     (evidence nba vb far)
+                 in
+                 let change_down =
+                   map_values js (app vb env') (app vba env')
+                     (evidence vb nba near)
+                 in
+                 ((app far
+                    (compose_tables (map (fun r0 -> r0.name) js) va_all nba vb
+                      up_a change_up)),
+                 (app near
+                   (compose_tables (map (fun r0 -> r0.name) js) vb nba va_all
+                     change_down down_a))))
+
+type masking = (formula * formula) list
+
+(** val assigned : masking -> formula -> formula option **)
+
+let rec assigned b a =
+  match b with
+  | [] -> None
+  | p :: rest ->
+    let (b0, c) = p in if formula_eqb a b0 then Some c else assigned rest a
+
+(** val keys : masking -> formula list **)
+
+let keys b =
+  map fst b
+
+(** val mask : masking -> formula -> formula **)
+
+let rec mask b a =
+  match assigned b a with
+  | Some c -> c
+  | None ->
+    (match a with
+     | FPar (b0, c) -> FPar ((mask b b0), (mask b c))
+     | FTensor (b0, c) -> FTensor ((mask b b0), (mask b c))
+     | FPlus (b0, c) -> FPlus ((mask b b0), (mask b c))
+     | FWith (b0, c) -> FWith ((mask b b0), (mask b c))
+     | FMu b0 -> FMu (mask b b0)
+     | FNu b0 -> FNu (mask b b0)
+     | _ -> a)
+
+(** val mask_variable : masking -> formula -> nat -> formula -> formula **)
+
+let rec mask_variable b a depth f =
+  if formula_eqb a f
+  then FVar depth
+  else (match assigned b f with
+        | Some c -> c
+        | None ->
+          (match f with
+           | FPar (b0, c) ->
+             FPar ((mask_variable b a depth b0), (mask_variable b a depth c))
+           | FTensor (b0, c) ->
+             FTensor ((mask_variable b a depth b0),
+               (mask_variable b a depth c))
+           | FPlus (b0, c) ->
+             FPlus ((mask_variable b a depth b0), (mask_variable b a depth c))
+           | FWith (b0, c) ->
+             FWith ((mask_variable b a depth b0), (mask_variable b a depth c))
+           | FMu b0 -> FMu (mask_variable b a (S depth) b0)
+           | FNu b0 -> FNu (mask_variable b a (S depth) b0)
+           | _ -> f))
+
+type marked = { site : nat; slots : nat list }
+
+(** val marked_dec : marked -> marked -> bool **)
+
+let marked_dec a b =
+  let { site = site0; slots = slots0 } = a in
+  let { site = site1; slots = slots1 } = b in
+  if Nat.eq_dec site0 site1
+  then list_eq_dec Nat.eq_dec slots0 slots1
+  else false
+
+(** val nonempty : marked -> bool **)
+
+let nonempty s =
+  match s.slots with
+  | [] -> false
+  | _ :: _ -> true
+
+(** val owns : marked -> bool **)
+
+let owns s =
+  has_nat O s.slots
+
+(** val source_seq : equation list -> marked -> sequent **)
+
+let source_seq g s =
+  (equation_at g s.site).lhs
+
+(** val whole : equation list -> nat -> marked **)
+
+let whole g i =
+  { site = i; slots = (seq O (length (equation_at g i).lhs)) }
+
+(** val selected : equation list -> marked -> formula list **)
+
+let selected g s =
+  map (fun i -> nth i (source_seq g s) FZero) s.slots
+
+(** val raw_slots : equation list -> masking -> marked -> formula list **)
+
+let raw_slots g b s =
+  map (mask b) (selected g s)
+
+(** val raw : equation list -> masking -> marked -> formula **)
+
+let raw g b s =
+  par_list (raw_slots g b s)
+
+(** val ports_at : equation list -> marked -> nat list **)
+
+let ports_at g s =
+  seq O (length (equation_at g s.site).children)
+
+(** val propagate : equation list -> masking -> marked -> nat -> marked **)
+
+let propagate g b s p =
+  let l = { letter_node = s.site; letter_port = p } in
+  let ps = unblocked_links g (keys b) l in
+  { site = (follow_port g l); slots =
+  (flat_map (fun pat ->
+    let (y, _) = pat in
+    let (i, j) = y in if has_nat i s.slots then j :: [] else []) ps) }
+
+type decoration = { marking : marked; state : monitor }
+
+(** val decoration_dec : decoration -> decoration -> bool **)
+
+let decoration_dec a b =
+  let { marking = marking0; state = state0 } = a in
+  let { marking = marking1; state = state1 } = b in
+  if marked_dec marking0 marking1 then monitor_dec state0 state1 else false
+
+(** val layer :
+    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> ('a1 list * 'a1 list) -> 'a1
+    list * 'a1 list **)
+
+let layer eqd next = function
+| (seen, queue) ->
+  let todo =
+    nodup eqd
+      (filter (fun x -> if in_dec eqd x seen then false else true)
+        (flat_map next queue))
+  in
+  ((app seen todo), todo)
+
+(** val layers :
+    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> ('a1 list * 'a1 list)
+    -> 'a1 list * 'a1 list **)
+
+let rec layers eqd next bits job =
+  match snd job with
+  | [] -> job
+  | _ :: _ ->
+    (match bits with
+     | O -> layer eqd next job
+     | S n -> layers eqd next n (layers eqd next n job))
+
+(** val explore :
+    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> 'a1 -> 'a1 list **)
+
+let explore eqd next bits start =
+  fst (layers eqd next bits ((start :: []), (start :: [])))
+
+(** val position : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> nat **)
+
+let rec position eqd x = function
+| [] -> O
+| y :: ys -> if eqd x y then O else S (position eqd x ys)
+
+(** val monitor_bits : nat -> nat **)
+
+let monitor_bits n =
+  let k = S n in
+  add (add (mul (mul (S (S (S (S O)))) k) k) (mul (S (S (S (S O)))) k)) (S (S
+    (S (S O))))
+
+(** val profile_bits : equation list -> buchi -> nat **)
+
+let profile_bits g n =
+  add (add (length g) (max_width g)) (monitor_bits n.state_count)
+
+(** val rhs_for :
+    equation list -> masking -> marked -> (nat -> expr) -> expr **)
+
+let rhs_for g b s child =
+  let e = equation_at g s.site in
+  if nonempty s
+  then (match e.label with
+        | CFin r ->
+          (match r with
+           | RAx -> Constant (raw g b s)
+           | RTensor _ ->
+             let x = child O in
+             let x0 = child (S O) in
+             if owns s then ETensor (x, x0) else EPar (x, x0)
+           | RWith ->
+             let x = child O in
+             let x0 = child (S O) in
+             if owns s then EWith (x, x0) else EPlus (x, x0)
+           | ROne -> Constant (raw g b s)
+           | RTop -> Constant (raw g b s)
+           | RMu ->
+             (match unfolded e with
+              | Some a ->
+                (match assigned b a with
+                 | Some b0 ->
+                   if owns s then EPar ((Constant b0), (child O)) else child O
+                 | None -> child O)
+              | None -> child O)
+           | _ -> child O)
+        | CNu ->
+          (match unfolded e with
+           | Some a ->
+             (match assigned b a with
+              | Some b0 ->
+                if owns s then EPar ((Constant b0), (child O)) else child O
+              | None -> child O)
+           | None -> child O))
+  else Constant FBot
+
+type profile = { states : decoration list; transitions : nat list table0;
+                 rows : row list; solution : formula table0 }
+
+(** val get_dec : profile -> nat -> decoration **)
+
+let get_dec p i =
+  nth i p.states { marking = { site = O; slots = [] }; state = (FixedMonitor
+    false) }
+
+(** val mark_at : profile -> nat -> marked **)
+
+let mark_at p i =
+  (get_dec p i).marking
+
+(** val next_at : profile -> nat -> nat -> nat **)
+
+let next_at p i k =
+  nth k (get [] p.transitions i) O
+
+(** val profile_value : profile -> nat -> formula **)
+
+let profile_value p =
+  at_value p.solution
+
+(** val profile_rank : profile -> nat -> nat **)
+
+let profile_rank p i =
+  colour (get_dec p i).state
+
+(** val make_profile :
+    equation list -> masking -> bool option -> marked -> profile **)
+
+let make_profile g b constant s =
+  let n = trace_buchi g (keys b) s.slots in
+  let seed =
+    match constant with
+    | Some b0 -> FixedMonitor b0
+    | None -> initial n
+  in
+  let next = fun d p ->
+    let m = propagate g b d.marking p in
+    { marking = m; state =
+    (if nonempty m
+     then piterman_step n { letter_node = d.marking.site; letter_port = p }
+            d.state
+     else FixedMonitor false) }
+  in
+  let ports0 = fun d ->
+    if nonempty d.marking then ports_at g d.marking else []
+  in
+  let ds =
+    explore decoration_dec (fun d -> map (next d) (ports0 d))
+      (profile_bits g n) { marking = s; state = seed }
+  in
+  let ids = seq O (length ds) in
+  let idx = fun d -> position decoration_dec d ds in
+  let ns =
+    combine ids (map (fun d -> map (fun p -> idx (next d p)) (ports0 d)) ds)
+  in
+  let rs =
+    sort_rows
+      (map (fun pat ->
+        let (i, d) = pat in
+        { name = i; rank = (colour d.state); rhs =
+        (rhs_for g b d.marking (fun k ->
+          let x = next d k in
+          if nonempty x.marking then Reference (idx x) else Constant FBot)) })
+        (combine ids ds))
+  in
+  { states = ds; transitions = ns; rows = rs; solution = (solve rs []) }
+
+(** val insert_binder : formula -> formula list -> formula list **)
+
+let rec insert_binder a bs = match bs with
+| [] -> a :: []
+| b :: tail ->
+  if Nat.leb (formula_size a) (formula_size b)
+  then a :: bs
+  else b :: (insert_binder a tail)
+
+(** val binder_order : equation list -> formula list **)
+
+let binder_order g =
+  fold_right insert_binder []
+    (nodup formula_dec
+      (flat_map (fun e ->
+        match unfolded e with
+        | Some a -> a :: []
+        | None -> []) g))
+
+(** val body_sites : equation list -> formula -> nat list **)
+
+let body_sites g a =
+  uniq_nat
+    (flat_map (fun e ->
+      match unfolded e with
+      | Some b -> if formula_eqb a b then firstn (S O) e.children else []
+      | None -> []) g)
+
+(** val one_slot : nat -> marked **)
+
+let one_slot i =
+  { site = i; slots = (O :: []) }
+
+(** val parity_policy :
+    equation list -> nat -> masking -> marked -> bool option **)
+
+let parity_policy g root0 b s =
+  let unfolded0 = binder_order g in
+  let no_greatest =
+    forallb (fun a ->
+      match a with
+      | FNu _ -> existsb (formula_eqb a) (keys b)
+      | _ -> true) unfolded0
+  in
+  (match b with
+   | [] ->
+     (match unfolded0 with
+      | [] -> if no_greatest then Some false else None
+      | _ :: _ ->
+        if marked_dec s (whole g root0)
+        then Some true
+        else if no_greatest then Some false else None)
+   | _ :: _ -> if no_greatest then Some false else None)
+
+(** val profile_at : equation list -> nat -> masking -> marked -> profile **)
+
+let profile_at g root0 b s =
+  make_profile g b (parity_policy g root0 b s) s
+
+type port = { source : nat; index : nat; target : nat }
+
+(** val member : nat -> nat list -> bool **)
+
+let member x xs =
+  existsb (Nat.eqb x) xs
+
+(** val following : port list -> nat list -> nat -> nat list **)
+
+let following es xs v =
+  map (fun p -> p.target)
+    (filter (fun e -> (&&) (Nat.eqb e.source v) (member e.target xs)) es)
+
+(** val has_internal : port list -> nat list -> bool **)
+
+let has_internal es xs =
+  existsb (fun e -> (&&) (member e.source xs) (member e.target xs)) es
+
+(** val drop : nat -> nat list -> nat list **)
+
+let drop v =
+  filter (fun x -> negb (Nat.eqb v x))
+
+type arena = { ports : port list; roles : nat list;
+               present : (nat -> nat -> bool);
+               continues : (nat -> port -> bool);
+               priority : (nat -> nat -> nat) }
+
+(** val winner_test : arena -> nat list -> (nat * nat) -> bool **)
+
+let winner_test a xs = function
+| (z, r) ->
+  (&&)
+    ((&&) ((&&) (a.present z r) (Nat.even (a.priority z r)))
+      (forallb (fun v ->
+        implb (a.present v r) (Nat.leb (a.priority z r) (a.priority v r))) xs))
+    (forallb (fun e ->
+      implb ((&&) (member e.source xs) (member e.target xs)) (a.continues r e))
+      a.ports)
+
+(** val candidates : arena -> nat list -> (nat * nat) list **)
+
+let candidates a xs =
+  list_prod xs a.roles
+
+(** val pick : arena -> nat list -> (nat * nat) option **)
+
+let pick a xs =
+  find (winner_test a xs) (candidates a xs)
+
+type frame = { hierarchies : row list table0; fixed_values : formula table0;
+               current_values : formula table0; stopped : tree table0;
+               return_to_entry : (nat -> tree) }
+
+(** val frame_solution :
+    row list table0 -> formula table0 -> (nat * formula) list **)
+
+let frame_solution hs constants =
+  app (flat_map (fun pat -> let (_, rs) = pat in solve rs constants) hs)
+    constants
+
+(** val initial_frame : row list table0 -> frame **)
+
+let initial_frame hs =
+  let v = frame_solution hs [] in
+  { hierarchies = hs; fixed_values = []; current_values = v; stopped = [];
+  return_to_entry = (fun i -> identity_on (at_value v i)) }
+
+type change = { changed : frame; down : (nat -> tree); up : (nat -> tree) }
+
+(** val same : frame -> change **)
+
+let same p =
+  let id = fun i -> identity_on (at_value p.current_values i) in
+  { changed = p; down = id; up = id }
+
+(** val new_vertices : port list -> nat list -> nat list -> nat list **)
+
+let new_vertices es live reached =
+  FiniteReach.fresh Nat.eq_dec reached (flat_map (following es live) reached)
+
+(** val reachable_set :
+    nat -> port list -> nat list -> nat list -> nat list **)
+
+let rec reachable_set fuel es live reached =
+  match fuel with
+  | O -> reached
+  | S n ->
+    (match new_vertices es live reached with
+     | [] -> reached
+     | x :: xs -> reachable_set n es live (app (x :: xs) reached))
+
+(** val reach_from : port list -> nat list -> nat -> nat list **)
+
+let reach_from es live v =
+  reachable_set (length live) es live (v :: [])
+
+(** val returning : port list -> nat list -> nat -> nat list **)
+
+let returning es live v =
+  filter (fun w ->
+    (&&) (member w (reach_from es live v)) (member v (reach_from es live w)))
+    live
+
+(** val slots_at :
+    (nat -> nat list) -> (nat -> nat -> nat) -> nat -> nat list **)
+
+let slots_at dimensions coordinate v =
+  map (coordinate v) (dimensions v)
+
+(** val sequent_at :
+    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat -> formula list **)
+
+let sequent_at dimensions coordinate p v =
+  map (at_value p.current_values) (slots_at dimensions coordinate v)
+
+(** val by_role : frame -> nat -> row list **)
+
+let by_role p r =
+  get [] p.hierarchies r
+
+(** val row_at : (nat -> nat -> nat) -> frame -> nat -> nat -> row **)
+
+let row_at coordinate p v r =
+  lookup_row (by_role p r) (coordinate v r)
+
+(** val output : arena -> nat -> port list **)
+
+let output a v =
+  filter (fun e -> Nat.eqb e.source v) a.ports
+
+(** val cast :
+    (nat -> nat list) -> (nat -> nat -> nat) -> nat -> frame -> frame -> (nat
+    -> tree) -> tree -> tree **)
+
+let cast dimensions coordinate v before after cmp proof =
+  let old = before.current_values in
+  let new0 = after.current_values in
+  reorder (sequent_at dimensions coordinate after v)
+    (fold_left (fun t i ->
+      if formula_eqb (at_value old i) (at_value new0 i)
+      then t
+      else rewrite_context (at_value old i) (at_value new0 i) t (cmp i))
+      (slots_at dimensions coordinate v) proof)
+
+(** val pin_vertices :
+    (nat -> nat list) -> (nat -> nat -> nat) -> nat list -> frame ->
+    ((nat * nat) * formula) option -> (nat -> tree) -> change **)
+
+let pin_vertices dimensions coordinate vertices0 p vary boundary =
+  let old = p.current_values in
+  let frozen = flat_map (slots_at dimensions coordinate) vertices0 in
+  let h = fun key ->
+    match vary with
+    | Some p0 ->
+      let (p1, c) = p0 in
+      let (v, r) = p1 in
+      if Nat.eqb key (coordinate v r) then c else at_value old key
+    | None -> at_value old key
+  in
+  let env = app (map (fun key -> (key, (h key))) frozen) p.fixed_values in
+  let hs =
+    map (fun pat -> let (r, rs) = pat in (r, (without_keys frozen rs)))
+      p.hierarchies
+  in
+  let new0 = frame_solution hs env in
+  let proofs = fun i ->
+    match find (fun pat ->
+            let (_, rs) = pat in existsb (fun z -> Nat.eqb z.name i) rs) hs with
+    | Some p0 ->
+      let (r, _) = p0 in
+      let rs = by_role p r in
+      let pins =
+        map (fun r0 -> r0.name) (filter (fun z -> among z.name frozen) rs)
+      in
+      (match vary with
+       | Some p1 ->
+         let (p2, _) = p1 in
+         let (_, chosen) = p2 in
+         if Nat.eqb r chosen
+         then ([], [])
+         else pin_exact_many rs p.fixed_values pins
+       | None -> pin_exact_many rs p.fixed_values pins)
+    | None -> ([], [])
+  in
+  let forward = fun i ->
+    if formula_eqb (at_value old i) (at_value new0 i)
+    then identity_on (at_value old i)
+    else at_proof (fst (proofs i)) i
+  in
+  let backward = fun i ->
+    if formula_eqb (at_value old i) (at_value new0 i)
+    then identity_on (at_value new0 i)
+    else at_proof (snd (proofs i)) i
+  in
+  let q = { hierarchies = hs; fixed_values = env; current_values = new0;
+    stopped = (app (map (fun j -> (j, (boundary j))) vertices0) p.stopped);
+    return_to_entry = (fun i ->
+    let b = at_value old i in
+    if formula_eqb (at_value new0 i) b
+    then p.return_to_entry i
+    else cut_on b (backward i) (p.return_to_entry i)) }
+  in
+  { changed = q; down = backward; up = forward }
+
+(** val pin_vertex :
+    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat ->
+    (nat * formula) option -> tree -> change **)
+
+let pin_vertex dimensions coordinate p v varied at_stop =
+  pin_vertices dimensions coordinate (v :: []) p
+    (option_map (fun pat -> let (r, c) = pat in ((v, r), c)) varied) (fun _ ->
+    at_stop)
+
+(** val move_first : (nat -> nat -> nat) -> frame -> nat -> nat -> change **)
+
+let move_first coordinate p v r =
+  let rs = by_role p r in
+  let z = row_at coordinate p v r in
+  let ordered =
+    app (filter (fun x -> Nat.ltb x.rank z.rank) rs)
+      (z :: (filter (fun x ->
+              (&&) (negb (Nat.ltb x.rank z.rank))
+                (negb (Nat.eqb x.name z.name)))
+              rs))
+  in
+  if Nat.eqb (index_of_row z.name rs) (index_of_row z.name ordered)
+  then same p
+  else let hs = (r,
+         ordered) :: (filter (fun pat ->
+                       let (i, _) = pat in negb (Nat.eqb i r)) p.hierarchies)
+       in
+       let old = p.current_values in
+       let new0 = frame_solution hs p.fixed_values in
+       let compare0 = fun _ ->
+         copy_values (length rs) rs ordered (fun i -> i) p.fixed_values
+           p.fixed_values
+       in
+       let ab' = fun i ->
+         if formula_eqb (at_value old i) (at_value new0 i)
+         then identity_on (at_value old i)
+         else at_proof (fst (compare0 ())) i
+       in
+       let ba' = fun i ->
+         if formula_eqb (at_value old i) (at_value new0 i)
+         then identity_on (at_value new0 i)
+         else at_proof (snd (compare0 ())) i
+       in
+       { changed = { hierarchies = hs; fixed_values = p.fixed_values;
+       current_values = new0; stopped = p.stopped; return_to_entry = (fun i ->
+       if formula_eqb (at_value old i) (at_value new0 i)
+       then p.return_to_entry i
+       else cut_on (at_value old i) (ba' i) (p.return_to_entry i)) }; down =
+       ba'; up = ab' }
+
+(** val replay_local :
+    (nat -> formula table0 -> (nat -> tree) -> (nat -> tree) -> tree) -> frame
+    -> nat -> tree table0 -> tree **)
+
+let replay_local local p v ps =
+  let back = fun i -> p.return_to_entry i in
+  local v p.current_values back (at_proof ps)
+
+(** val fold_rows :
+    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> frame -> nat -> (nat
+    -> bool) -> (nat -> tree) -> tree -> tree **)
+
+let fold_rows dimensions coordinate old varied v leave comparison0 t =
+  let before = old.current_values in
+  let after = varied.current_values in
+  fold_left (fun proof role0 ->
+    let r = row_at coordinate old v role0 in
+    let x = eval_expr r.rhs after in
+    let y = eval_expr r.rhs before in
+    let z = at_value before r.name in
+    if formula_eqb x z
+    then proof
+    else let step =
+           trans x y z (expr_map r.rhs after before comparison0)
+             (snd (inferred r (by_role old role0) old.fixed_values))
+         in
+         rewrite_context x z proof step)
+    (filter (fun role0 -> negb (leave role0)) (dimensions v)) t
+
+(** val premise_proofs :
+    arena -> (nat -> tree) -> nat -> (nat * tree) list **)
+
+let premise_proofs a prove v =
+  map (fun e -> (e.index, (prove e.target))) (output a v)
+
+(** val build :
+    arena -> (nat -> nat list) -> (nat -> nat -> nat) -> (nat -> formula
+    table0 -> (nat -> tree) -> (nat -> tree) -> tree) -> nat -> frame -> nat
+    list -> nat -> tree **)
+
+let rec build a dimensions coordinate local fuel p live t =
+  if member t live
+  then (match fuel with
+        | O -> bad_tree
+        | S n ->
+          let region = returning a.ports live t in
+          let outside = filter (fun v -> negb (member v region)) live in
+          let exits =
+            nodup Nat.eq_dec
+              (map (fun p0 -> p0.target)
+                (filter (fun e ->
+                  (&&) (member e.source region) (member e.target outside))
+                  a.ports))
+          in
+          let solved =
+            map (fun v -> (v,
+              (build a dimensions coordinate local n p live v))) exits
+          in
+          let restriction =
+            pin_vertices dimensions coordinate outside p None
+              (at_proof solved)
+          in
+          let inside = restriction.changed in
+          let result =
+            if has_internal a.ports region
+            then (match pick a region with
+                  | Some p0 ->
+                    let (z, r) = p0 in
+                    let order0 = move_first coordinate inside z r in
+                    let ordered = order0.changed in
+                    let zs =
+                      filter (fun q -> negb (Nat.eqb q r)) (dimensions z)
+                    in
+                    let g =
+                      map (fun q ->
+                        at_value ordered.current_values (coordinate z q)) zs
+                    in
+                    let c = dual (par_list g) in
+                    let smaller = drop z region in
+                    let temporary =
+                      pin_vertex dimensions coordinate ordered z (Some (r, c))
+                        (par_identity g)
+                    in
+                    let pin = temporary.changed in
+                    let ps =
+                      premise_proofs a
+                        (build a dimensions coordinate local n pin smaller) z
+                    in
+                    let body =
+                      fold_rows dimensions coordinate ordered pin z
+                        (Nat.eqb r) temporary.down
+                        (replay_local local pin z ps)
+                    in
+                    let actual =
+                      at_value ordered.current_values (coordinate z r)
+                    in
+                    let row0 = row_at coordinate ordered z r in
+                    let head =
+                      infer_bound row0 (without row0.name (by_role ordered r))
+                        ordered.fixed_values c (pack g body)
+                    in
+                    let q =
+                      reorder (sequent_at dimensions coordinate ordered z)
+                        (unpack g (reorder ((dual c) :: (actual :: [])) head))
+                    in
+                    if Nat.eqb z t
+                    then cast dimensions coordinate t ordered inside
+                           order0.down q
+                    else let fix_stop =
+                           pin_vertex dimensions coordinate ordered z None q
+                         in
+                         cast dimensions coordinate t ordered inside
+                           order0.down
+                           (cast dimensions coordinate t fix_stop.changed
+                             ordered fix_stop.down
+                             (build a dimensions coordinate local n
+                               fix_stop.changed smaller t))
+                  | None -> bad_tree)
+            else let ps =
+                   premise_proofs a (fun j -> at_proof inside.stopped j) t
+                 in
+                 reorder (sequent_at dimensions coordinate inside t)
+                   (fold_rows dimensions coordinate inside inside t (fun _ ->
+                     false) (fun i ->
+                     identity_on (at_value inside.current_values i))
+                     (replay_local local inside t ps))
+          in
+          cast dimensions coordinate t inside p restriction.down result)
+  else reorder (sequent_at dimensions coordinate p t) (at_proof p.stopped t)
+
+type group = { role : nat; origin_profile : nat; profile_state : nat }
+
+(** val group_dec : group -> group -> bool **)
+
+let group_dec a b =
+  let { role = role0; origin_profile = origin_profile0; profile_state =
+    profile_state0 } = a
+  in
+  let { role = role1; origin_profile = origin_profile1; profile_state =
+    profile_state1 } = b
+  in
+  if Nat.eq_dec role0 role1
+  then if Nat.eq_dec origin_profile0 origin_profile1
+       then Nat.eq_dec profile_state0 profile_state1
+       else false
+  else false
+
+type vertex = { negative : nat; positive : group list }
+
+(** val vertex_dec : vertex -> vertex -> bool **)
+
+let vertex_dec a b =
+  let { negative = negative0; positive = positive0 } = a in
+  let { negative = negative1; positive = positive1 } = b in
+  if Nat.eq_dec negative0 negative1
+  then list_eq_dec group_dec positive0 positive1
+  else false
+
+type transfer_input = { graph : system; prior : masking;
+                        next_binder : formula; assignment : formula;
+                        plus_profile : profile; minus_profile : profile;
+                        body_profiles : profile table0 }
+
+(** val is_greatest : formula -> bool **)
+
+let is_greatest = function
+| FNu _ -> true
+| _ -> false
+
+(** val extended : transfer_input -> (formula * formula) list **)
+
+let extended x =
+  (x.next_binder, x.assignment) :: x.prior
+
+(** val by_track : transfer_input -> nat -> profile **)
+
+let by_track x =
+  get x.plus_profile ((O, x.plus_profile) :: x.body_profiles)
+
+(** val uses_prior : transfer_input -> group -> bool **)
+
+let uses_prior x g =
+  (&&) (is_greatest x.next_binder) (negb (Nat.eqb g.origin_profile O))
+
+(** val group_mask : transfer_input -> group -> masking **)
+
+let group_mask x g =
+  if uses_prior x g then x.prior else extended x
+
+(** val group_mark : transfer_input -> group -> marked **)
+
+let group_mark x g =
+  mark_at (by_track x g.origin_profile) g.profile_state
+
+(** val neg_mark : transfer_input -> vertex -> marked **)
+
+let neg_mark x v =
+  mark_at x.minus_profile v.negative
+
+(** val group_for : vertex -> nat -> group option **)
+
+let group_for v r =
+  find (fun g -> Nat.eqb g.role r) v.positive
+
+(** val owner_group : transfer_input -> vertex -> group option **)
+
+let owner_group x v =
+  find (fun g -> owns (group_mark x g)) v.positive
+
+(** val extend_pos : transfer_input -> nat -> group -> group list **)
+
+let extend_pos x p g =
+  let profile0 = by_track x g.origin_profile in
+  let i = next_at profile0 g.profile_state p in
+  if nonempty (mark_at profile0 i)
+  then { role = g.role; origin_profile = g.origin_profile; profile_state =
+         i } :: []
+  else []
+
+(** val fresh_colour : transfer_input -> group list -> nat **)
+
+let fresh_colour x gs =
+  match find (fun r -> negb (existsb (fun g -> Nat.eqb g.role r) gs))
+          (seq (S O) (max_width x.graph)) with
+  | Some r -> r
+  | None -> S (max_width x.graph)
+
+(** val put_group : group -> group list -> group list **)
+
+let rec put_group g gs = match gs with
+| [] -> g :: []
+| j :: tail ->
+  if Nat.ltb g.role j.role then g :: gs else j :: (put_group g tail)
+
+(** val fresh_owner : transfer_input -> vertex -> nat option **)
+
+let fresh_owner x v =
+  let e = equation_at x.graph (neg_mark x v).site in
+  (match unfolded e with
+   | Some a ->
+     (match owner_group x v with
+      | Some g ->
+        if (&&) (formula_eqb a x.next_binder) (negb (uses_prior x g))
+        then Some g.role
+        else None
+      | None -> None)
+   | None -> None)
+
+(** val successor :
+    transfer_input -> vertex -> nat -> vertex * (nat * nat) option **)
+
+let successor x v p =
+  let j = next_at x.minus_profile v.negative p in
+  let q = flat_map (extend_pos x p) v.positive in
+  (match fresh_owner x v with
+   | Some r ->
+     let i = (mark_at x.minus_profile j).site in
+     let k = fresh_colour x q in
+     ({ negative = j; positive =
+     (put_group { role = k; origin_profile = (S i); profile_state = O } q) },
+     (Some (r, k)))
+   | None -> ({ negative = j; positive = q }, None))
+
+(** val outgoing : transfer_input -> vertex -> nat list **)
+
+let outgoing x v =
+  let s = neg_mark x v in if nonempty s then ports_at x.graph s else []
+
+(** val vertex_bits : transfer_input -> nat **)
+
+let vertex_bits x =
+  let pos =
+    add (length x.plus_profile.states)
+      (fold_right (fun pat n -> let (_, p) = pat in add (length p.states) n) O
+        x.body_profiles)
+  in
+  add (add (S (S (S (S O)))) (length x.minus_profile.states))
+    (mul (S (max_width x.graph)) (S pos))
+
+(** val vertices : transfer_input -> vertex list **)
+
+let vertices x =
+  explore vertex_dec (fun v ->
+    map (fun p -> fst (successor x v p)) (outgoing x v)) (vertex_bits x)
+    { negative = O; positive = ({ role = (S O); origin_profile = O;
+    profile_state = O } :: []) }
+
+(** val dims : vertex -> nat list **)
+
+let dims v =
+  O :: (map (fun g -> g.role) v.positive)
+
+(** val rank_at : transfer_input -> vertex -> nat -> nat **)
+
+let rank_at x v r =
+  match group_for v r with
+  | Some g -> profile_rank (by_track x g.origin_profile) g.profile_state
+  | None -> S (profile_rank x.minus_profile v.negative)
+
+(** val prior_choice : transfer_input -> vertex -> nat -> masking * marked **)
+
+let prior_choice x v r =
+  match group_for v r with
+  | Some g -> ((group_mask x g), (group_mark x g))
+  | None -> (x.prior, (neg_mark x v))
+
+(** val compare_slots : (formula * tree) list -> formula list **)
+
+let compare_slots proofs =
+  map fst proofs
+
+(** val pair_slots : (formula * tree) list -> tree **)
+
+let rec pair_slots = function
+| [] -> Leaf (ROne, (FOne :: []))
+| p0 :: rest ->
+  let (a, p) = p0 in
+  (match rest with
+   | [] -> p
+   | _ :: _ ->
+     intro_tensor (dual a) (dual (par_list (compare_slots rest))) p
+       (pair_slots rest))
+
+(** val transfer_leaf : transfer_input -> vertex -> tree -> tree **)
+
+let transfer_leaf x v lift =
+  let g = x.graph in
+  let s = neg_mark x v in
+  let b = x.prior in
+  let a = mask b x.next_binder in
+  let proved = fun i ->
+    let f = nth i (source_seq g s) FZero in
+    let a0 = mask b f in
+    (a0,
+    (match find (fun g0 -> has_nat i (group_mark x g0).slots) v.positive with
+     | Some g0 ->
+       if uses_prior x g0
+       then identity_on a0
+       else map_inst (mask_variable b x.next_binder O f) a x.assignment lift
+     | None -> bad_tree))
+  in
+  fold_left (fun p g0 ->
+    pack (raw_slots g (group_mask x g0) (group_mark x g0)) p) v.positive
+    (pair_slots (map proved s.slots))
+
+(** val through :
+    transfer_input -> vertex list -> nat -> nat -> vertex * (nat * nat) option **)
+
+let through x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  (fun i p -> successor x (vertex_at i) p)
+
+(** val edge_to : transfer_input -> vertex list -> nat -> nat -> nat **)
+
+let edge_to x vs =
+  let number = fun v -> position vertex_dec v vs in
+  (fun i p -> number (fst (through x vs i p)))
+
+(** val birth_at :
+    transfer_input -> vertex list -> nat -> nat -> (nat * nat) option **)
+
+let birth_at x vs i p =
+  snd (through x vs i p)
+
+(** val continuing :
+    transfer_input -> vertex list -> nat -> nat -> nat -> bool **)
+
+let continuing x vs i p r =
+  let v = fst (through x vs i p) in
+  if Nat.eqb r O
+  then nonempty (neg_mark x v)
+  else (match birth_at x vs i p with
+        | Some p0 ->
+          let (_, k) = p0 in
+          (match group_for v r with
+           | Some _ -> negb (Nat.eqb r k)
+           | None -> false)
+        | None -> (match group_for v r with
+                   | Some _ -> true
+                   | None -> false))
+
+(** val decorated_row : transfer_input -> vertex list -> nat -> nat -> row **)
+
+let decorated_row x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let width = S (S (max_width x.graph)) in
+  let coordinates = fun i r -> add (mul i width) r in
+  (fun i r ->
+  let (b, s) = prior_choice x (vertex_at i) r in
+  let e =
+    rhs_for x.graph b s (fun p ->
+      if continuing x vs i p r
+      then Reference (coordinates (edge_to x vs i p) r)
+      else Constant FBot)
+  in
+  { name = (coordinates i r); rank = (rank_at x (vertex_at i) r); rhs =
+  (if Nat.eqb r O then dual_expr e else e) })
+
+(** val systems : transfer_input -> vertex list -> (nat * row list) list **)
+
+let systems x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let width = S (S (max_width x.graph)) in
+  let ids = seq O (length vs) in
+  let role_ids = seq O width in
+  let dimensions = fun i -> dims (vertex_at i) in
+  map (fun r -> (r,
+    (sort_rows
+      (map (fun i -> decorated_row x vs i r)
+        (filter (fun i -> has_nat r (dimensions i)) ids)))))
+    role_ids
+
+(** val arena_ports : transfer_input -> vertex list -> port list **)
+
+let arena_ports x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let ids = seq O (length vs) in
+  flat_map (fun i ->
+    map (fun p -> { source = i; index = p; target = (edge_to x vs i p) })
+      (outgoing x (vertex_at i)))
+    ids
+
+(** val transfer_arena : transfer_input -> vertex list -> arena **)
+
+let transfer_arena x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let width = S (S (max_width x.graph)) in
+  let role_ids = seq O width in
+  let dimensions = fun i -> dims (vertex_at i) in
+  { ports = (arena_ports x vs); roles = role_ids; present = (fun i r ->
+  has_nat r (dimensions i)); continues = (fun r e ->
+  continuing x vs e.source e.index r); priority = (fun i r ->
+  rank_at x (vertex_at i) r) }
+
+(** val positive_profiles : transfer_input -> (nat * profile) list **)
+
+let positive_profiles x =
+  (O, x.plus_profile) :: x.body_profiles
+
+(** val stride : transfer_input -> nat **)
+
+let stride x =
+  S
+    (fold_right Nat.max (length x.minus_profile.states)
+      (map (fun pat -> let (_, p) = pat in length p.states)
+        (positive_profiles x)))
+
+(** val track_key : transfer_input -> nat -> nat -> nat **)
+
+let track_key x t j =
+  add (mul t (stride x)) j
+
+(** val project : transfer_input -> vertex list -> nat -> nat -> nat **)
+
+let project x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  (fun i r ->
+  match group_for (vertex_at i) r with
+  | Some g -> track_key x g.origin_profile g.profile_state
+  | None -> track_key x O (vertex_at i).negative)
+
+(** val projection : transfer_input -> vertex list -> nat -> nat -> nat **)
+
+let projection x vs =
+  let width = S (S (max_width x.graph)) in
+  (fun r k -> project x vs (Nat.div k width) r)
+
+(** val original_rows : transfer_input -> vertex list -> nat -> row list **)
+
+let original_rows x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let ids = seq O (length vs) in
+  let dimensions = fun i -> dims (vertex_at i) in
+  (fun r ->
+  let adapt = fun t p ->
+    map (fun z -> { name = (track_key x t z.name); rank =
+      (if Nat.eqb r O then S z.rank else z.rank); rhs =
+      (rename_expr (track_key x t)
+        (if Nat.eqb r O then dual_expr z.rhs else z.rhs)) })
+      p.rows
+  in
+  let all =
+    if Nat.eqb r O
+    then adapt O x.minus_profile
+    else sort_rows
+           (flat_map (fun pat -> let (t, p) = pat in adapt t p)
+             (positive_profiles x))
+  in
+  let image =
+    map (fun i -> project x vs i r)
+      (filter (fun i -> has_nat r (dimensions i)) ids)
+  in
+  filter (fun z -> has_nat z.name image) all)
+
+(** val compare_copy :
+    transfer_input -> vertex list -> nat -> tree table0 * tree table0 **)
+
+let compare_copy x vs r =
+  let original = original_rows x vs r in
+  copy_values (length original) original (get [] (systems x vs) r)
+    (projection x vs r) [] []
+
+(** val transfer_local :
+    transfer_input -> vertex list -> tree -> (nat -> tree) -> formula table0
+    -> (nat -> nat -> tree) -> nat -> formula table0 -> (nat -> tree) -> (nat
+    -> tree) -> tree **)
+
+let transfer_local x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let width = S (S (max_width x.graph)) in
+  let coordinates = fun i r -> add (mul i width) r in
+  let dimensions = fun i -> dims (vertex_at i) in
+  (fun lift births original to_canonical i vals back prem ->
+  let v = vertex_at i in
+  let g = x.graph in
+  let s = neg_mark x v in
+  let e = equation_at g s.site in
+  let rs = dimensions i in
+  let piece = fun p r ->
+    if continuing x vs i p r
+    then at_value vals (coordinates (edge_to x vs i p) r)
+    else if Nat.eqb r O then FOne else FBot
+  in
+  let pads = fun p ->
+    fold_left (fun proof r ->
+      if continuing x vs i p r then proof else intro_bot proof)
+      (map (fun g0 -> g0.role) v.positive) (prem p)
+  in
+  let own = match owner_group x v with
+            | Some g0 -> g0.role
+            | None -> O in
+  let other = filter (fun r -> negb (Nat.eqb r own)) rs in
+  if nonempty s
+  then (match e.label with
+        | CFin r ->
+          (match r with
+           | RAx -> transfer_leaf x v lift
+           | RTensor _ ->
+             let q =
+               intro_tensor (piece O own) (piece (S O) own) (pads O)
+                 (pads (S O))
+             in
+             fold_left (fun p r0 -> intro_par (piece O r0) (piece (S O) r0) p)
+               other q
+           | RWith ->
+             let add0 = fun p ->
+               fold_left (fun q r0 ->
+                 intro_plus (Nat.eqb p O) (piece O r0) (piece (S O) r0) q)
+                 other (pads p)
+             in
+             intro_with (piece O own) (piece (S O) own) (add0 O) (add0 (S O))
+           | ROne -> transfer_leaf x v lift
+           | RTop -> transfer_leaf x v lift
+           | RMu ->
+             (match birth_at x vs i O with
+              | Some p ->
+                let (r0, k) = p in
+                let j = edge_to x vs i O in
+                let key = coordinates j k in
+                let body = (neg_mark x (vertex_at j)).site in
+                let born = at_value vals key in
+                let entry = at_value original key in
+                let b = profile_value (by_track x (S body)) O in
+                let cut_birth =
+                  if formula_eqb born b
+                  then births body
+                  else let into = to_canonical j k in
+                       let w =
+                         if formula_eqb born entry
+                         then into
+                         else cut_on entry (back key) into
+                       in
+                       trans born b x.assignment w (births body)
+                in
+                intro_par x.assignment (piece O r0)
+                  (cut_on born (pads O) cut_birth)
+              | None ->
+                (match unfolded e with
+                 | Some a ->
+                   (match assigned x.prior a with
+                    | Some b ->
+                      if owns s
+                      then let q =
+                             intro_tensor (dual b) (piece O O) (identity_on b)
+                               (pads O)
+                           in
+                           intro_par b (piece O own) q
+                      else pads O
+                    | None -> pads O)
+                 | None -> pads O))
+           | _ -> pads O)
+        | CNu ->
+          (match birth_at x vs i O with
+           | Some p ->
+             let (r, k) = p in
+             let j = edge_to x vs i O in
+             let key = coordinates j k in
+             let body = (neg_mark x (vertex_at j)).site in
+             let born = at_value vals key in
+             let entry = at_value original key in
+             let b = profile_value (by_track x (S body)) O in
+             let cut_birth =
+               if formula_eqb born b
+               then births body
+               else let into = to_canonical j k in
+                    let w =
+                      if formula_eqb born entry
+                      then into
+                      else cut_on entry (back key) into
+                    in
+                    trans born b x.assignment w (births body)
+             in
+             intro_par x.assignment (piece O r)
+               (cut_on born (pads O) cut_birth)
+           | None ->
+             (match unfolded e with
+              | Some a ->
+                (match assigned x.prior a with
+                 | Some b ->
+                   if owns s
+                   then let q =
+                          intro_tensor (dual b) (piece O O) (identity_on b)
+                            (pads O)
+                        in
+                        intro_par b (piece O own) q
+                   else pads O
+                 | None -> pads O)
+              | None -> pads O)))
+  else Leaf (ROne, (FOne :: [])))
+
+(** val replay_transfer :
+    transfer_input -> vertex list -> tree -> (nat -> tree) -> tree **)
+
+let replay_transfer x vs =
+  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
+  let width = S (S (max_width x.graph)) in
+  let ids = seq O (length vs) in
+  let coordinates = fun i r -> add (mul i width) r in
+  let dimensions = fun i -> dims (vertex_at i) in
+  (fun lift births ->
+  let p = initial_frame (systems x vs) in
+  let f = fun i r ->
+    let k = coordinates i r in
+    let here = at_value p.current_values k in
+    let there =
+      match group_for (vertex_at i) r with
+      | Some g -> profile_value (by_track x g.origin_profile) g.profile_state
+      | None -> dual (profile_value x.minus_profile (vertex_at i).negative)
+    in
+    if formula_eqb here there
+    then identity_on here
+    else at_proof (snd (compare_copy x vs r)) k
+  in
+  let q =
+    build (transfer_arena x vs) dimensions coordinates
+      (transfer_local x vs lift births p.current_values f) (length vs) p ids O
+  in
+  let new0 = profile_value x.plus_profile O in
+  let old = dual (profile_value x.minus_profile O) in
+  let convert0 = fun r then_value t ->
+    let entry = at_value p.current_values (coordinates O r) in
+    if formula_eqb entry then_value
+    then t
+    else rewrite_context entry then_value t (f O r)
+  in
+  reorder (old :: (new0 :: [])) (convert0 (S O) new0 (convert0 O old q)))
+
+(** val transfer :
+    equation list -> nat -> (formula * formula) list -> formula -> formula ->
+    marked -> tree -> (nat -> tree) -> tree **)
+
+let transfer g root0 b a p s lift births =
+  let b' = (a, p) :: b in
+  let old = profile_at g root0 b s in
+  let new0 = profile_at g root0 b' s in
+  if nonempty s
+  then let body = if is_greatest a then b else b' in
+       let all =
+         map (fun i -> ((S i), (profile_at g root0 body (one_slot i))))
+           (body_sites g a)
+       in
+       let x = { graph = g; prior = b; next_binder = a; assignment = p;
+         plus_profile = new0; minus_profile = old; body_profiles = all }
+       in
+       replay_transfer x (vertices x) lift births
+  else identity_on FBot
+
+(** val terminal_step : equation list -> masking -> marked -> tree **)
+
+let terminal_step g b s =
+  let e = equation_at g s.site in
+  let parent = raw_slots g b s in
+  let ss = fun i -> propagate g b s i in
+  let child = fun i -> raw_slots g b (ss i) in
+  let p = fun i -> par_identity (child i) in
+  let n = fun i -> dual (par_list (child i)) in
+  let operand = fun i -> nth O (child i) FZero in
+  let bin = fun a b0 ->
+    match e.lhs with
+    | [] -> (a, b0)
+    | f :: _ ->
+      (match f with
+       | FZero -> (a, b0)
+       | FTop -> (a, b0)
+       | FBot -> (a, b0)
+       | FOne -> (a, b0)
+       | FAtom (_, _) -> (a, b0)
+       | FVar _ -> (a, b0)
+       | FPar (x, y) -> ((mask b x), (mask b y))
+       | FPlus (x, y) -> ((mask b x), (mask b y))
+       | _ -> (a, b0))
+  in
+  if nonempty s
+  then (match e.label with
+        | CFin r ->
+          (match r with
+           | RAx -> identity_on (par_list parent)
+           | RPar ->
+             let (a, b0) = bin FZero FZero in
+             pack parent (if owns s then intro_par a b0 (p O) else p O)
+           | RTensor _ ->
+             if owns s
+             then let q =
+                    intro_tensor (operand O) (operand (S O)) (p O) (p (S O))
+                  in
+                  pack parent (intro_par (n O) (n (S O)) q)
+             else pack parent (intro_tensor (n O) (n (S O)) (p O) (p (S O)))
+           | RPlusL ->
+             let (a, b0) = bin FZero FZero in
+             let l =
+               match e.label with
+               | CFin r0 -> (match r0 with
+                             | RPlusL -> true
+                             | _ -> false)
+               | CNu -> false
+             in
+             pack parent (if owns s then intro_plus l a b0 (p O) else p O)
+           | RPlusR ->
+             let (a, b0) = bin FZero FZero in
+             let l =
+               match e.label with
+               | CFin r0 -> (match r0 with
+                             | RPlusL -> true
+                             | _ -> false)
+               | CNu -> false
+             in
+             pack parent (if owns s then intro_plus l a b0 (p O) else p O)
+           | RWith ->
+             if owns s
+             then pack parent
+                    (intro_with (operand O) (operand (S O))
+                      (intro_plus true (n O) (n (S O)) (p O))
+                      (intro_plus false (n O) (n (S O)) (p (S O))))
+             else intro_with (n O) (n (S O)) (pack parent (p O))
+                    (pack parent (p (S O)))
+           | ROne -> identity_on (par_list parent)
+           | RBot -> pack parent (if owns s then intro_bot (p O) else p O)
+           | RTop -> identity_on (par_list parent)
+           | RMu ->
+             if owns s
+             then let a = nth O parent FZero in
+                  pack parent
+                    (intro_tensor (dual a) (n O) (identity_on a) (p O))
+             else pack parent (p O)
+           | _ -> pack parent (p O))
+        | CNu ->
+          if owns s
+          then let a = nth O parent FZero in
+               pack parent (intro_tensor (dual a) (n O) (identity_on a) (p O))
+          else pack parent (p O))
+  else identity_on FBot
+
+(** val terminal_bound : equation list -> nat -> masking -> marked -> tree **)
+
+let terminal_bound g root0 b s =
+  let p = profile_at g root0 b s in
+  let rs = p.rows in
+  let value0 = fun i -> raw g b (mark_at p i) in
+  let cand = map (fun r -> (r.name, (value0 r.name))) rs in
+  let pre =
+    map (fun r -> (r.name,
+      (reorder ((dual (eval_expr r.rhs cand)) :: ((value0 r.name) :: []))
+        (terminal_step g b (mark_at p r.name)))))
+      rs
+  in
+  at_proof (block_bound false rs [] [] cand pre) O
+
+(** val one : tree **)
+
+let one =
+  Leaf (ROne, (FOne :: []))
+
+(** val full_step : equation list -> marked -> tree **)
+
+let full_step g s =
+  let e = equation_at g s.site in
+  (match e.label with
+   | CFin r ->
+     (match r with
+      | RAx -> intro_bot (pack e.lhs (Leaf (RAx, e.lhs)))
+      | RTensor _ -> intro_bot (intro_tensor FOne FOne one one)
+      | RWith -> intro_bot (intro_with FOne FOne one one)
+      | ROne -> intro_bot one
+      | RTop -> intro_bot (pack e.lhs (Leaf (RTop, e.lhs)))
+      | _ -> identity_on FOne)
+   | CNu -> identity_on FOne)
+
+(** val full_bound : equation list -> profile -> tree **)
+
+let full_bound g p =
+  let rs = p.rows in
+  let cand = map (fun r -> (r.name, FOne)) rs in
+  let post =
+    map (fun r -> (r.name,
+      (reorder (FBot :: ((eval_expr r.rhs cand) :: []))
+        (full_step g (mark_at p r.name)))))
+      rs
+  in
+  at_proof (block_bound true rs [] [] cand post) O
+
+(** val raw_mono :
+    equation list -> (formula * formula) list -> formula -> formula -> formula
+    -> marked -> tree -> tree **)
+
+let raw_mono g b a p q s p0 =
+  let pair = fun f ->
+    let n = mask ((a, p) :: b) f in
+    (n, (map_inst (mask_variable b a O f) p q p0))
+  in
+  let d = raw g ((a, q) :: b) s in
+  reorder ((dual (raw g ((a, p) :: b) s)) :: (d :: []))
+    (pack (raw_slots g ((a, q) :: b) s)
+      (pair_slots (map pair (selected g s))))
+
+(** val upper_bound :
+    equation list -> nat -> formula list -> masking -> marked -> tree **)
+
+let rec upper_bound g root0 todo b s =
+  match todo with
+  | [] -> terminal_bound g root0 b s
+  | a :: rest ->
+    let a0 = mask b a in
+    let sites = body_sites g a in
+    let (out, inn) = unfold_pair a0 in
+    let finish = fun p lift births ->
+      let b' = (a, p) :: b in
+      let k = profile_value (profile_at g root0 b' s) O in
+      cut_on k (transfer g root0 b a p s lift births)
+        (upper_bound g root0 rest b' s)
+    in
+    (match a0 with
+     | FMu b0 ->
+       let entries =
+         map (fun i ->
+           let sk = one_slot i in
+           let b' = (a, a0) :: b in
+           let v = profile_value (profile_at g root0 b' sk) O in
+           (i, (trans v (inst b0 a0) a0 (upper_bound g root0 rest b' sk) inn)))
+           sites
+       in
+       finish a0 (identity_on a0) (at_proof entries)
+     | FNu b0 ->
+       let entries =
+         map (fun i -> profile_value (profile_at g root0 b (one_slot i)) O)
+           sites
+       in
+       let summands = a0 :: entries in
+       let p = join_list summands in
+       let lift = join_inj summands O in
+       let birth =
+         at_proof
+           (combine sites
+             (map (join_inj summands) (seq (S O) (length sites))))
+       in
+       let b' = (a, p) :: b in
+       let fP = inst b0 p in
+       let inaug = trans a0 (inst b0 a0) fP out (map_inst b0 a0 p lift) in
+       let inputs =
+         map (fun i ->
+           let entry = one_slot i in
+           let k = profile_value (profile_at g root0 b' entry) O in
+           cut_on k (transfer g root0 b a p entry lift birth)
+             (upper_bound g root0 rest b' entry))
+           sites
+       in
+       let lower = coind_tree b0 p (join_from summands fP (inaug :: inputs))
+       in
+       cut_on (raw g b' s) (finish p lift birth) (raw_mono g b a p a0 s lower)
+     | _ -> bad_tree)
+
+(** val compile_cutfree_raw : equation list -> nat -> tree **)
+
+let compile_cutfree_raw g i =
+  let g0 = (equation_at g i).lhs in
+  let start = whole g i in
+  let profile0 = make_profile g [] (Some true) start in
+  let p = full_bound g profile0 in
+  let q = upper_bound g i (binder_order g) [] start in
+  let t = cut_on (profile_value profile0 O) p q in
+  let without_one = cut_on FOne one t in reorder g0 (unpack g0 without_one)
+
+(** val cut_formulas : equation list -> formula list **)
+
+let cut_formulas g =
+  nodup formula_dec
+    (flat_map (fun e ->
+      match e.label with
+      | CFin r -> (match r with
+                   | RCut (_, a) -> a :: []
+                   | _ -> [])
+      | CNu -> []) g)
+
+(** val next_atom : formula -> nat **)
+
+let rec next_atom = function
+| FAtom (n, _) -> S n
+| FPar (b, c) -> Nat.max (next_atom b) (next_atom c)
+| FTensor (b, c) -> Nat.max (next_atom b) (next_atom c)
+| FPlus (b, c) -> Nat.max (next_atom b) (next_atom c)
+| FWith (b, c) -> Nat.max (next_atom b) (next_atom c)
+| FMu b -> next_atom b
+| FNu b -> next_atom b
+| _ -> O
+
+(** val fresh_generators : equation list -> formula list -> formula list **)
+
+let fresh_generators g cuts =
+  let fresh0 =
+    fold_right Nat.max O
+      (map next_atom (app cuts (flat_map (fun e -> e.lhs) g)))
+  in
+  app cuts ((FAtom (fresh0, true)) :: [])
+
+(** val tokens : formula list -> formula list **)
+
+let tokens as_ =
+  map (fun a -> FTensor (a, (dual a))) as_
+
+(** val resource_body : formula -> formula **)
+
+let resource_body j =
+  FPlus (FBot, (FPlus (j, (FPar ((FVar O), (FVar O))))))
+
+(** val resource : formula list -> formula **)
+
+let resource as_ =
+  FMu (resource_body (join_list (tokens as_)))
+
+type fragment =
+| Hole of nat
+| FLeaf of crule * sequent
+| FUnary of crule * sequent * fragment
+| FBinary of crule * sequent * fragment * fragment
+
+(** val fragment_seq : system -> formula list -> fragment -> formula list **)
+
+let fragment_seq g cuts =
+  let q = resource cuts in
+  (fun d ->
+  match d with
+  | Hole i -> app (equation_at g i).lhs (q :: [])
+  | FLeaf (_, g0) -> g0
+  | FUnary (_, g0, _) -> g0
+  | FBinary (_, g0, _, _) -> g0)
+
+(** val fail : fragment **)
+
+let fail =
+  FLeaf ((CFin ROne), [])
+
+(** val exchanges :
+    system -> formula list -> nat -> nat -> fragment -> fragment **)
+
+let rec exchanges g cuts start distance d =
+  match distance with
+  | O -> d
+  | S j ->
+    (match adjacent (add start j) (fragment_seq g cuts d) with
+     | Some g0 ->
+       exchanges g cuts start j (FUnary ((CFin (REx (add start j))), g0, d))
+     | None -> fail)
+
+(** val order_from :
+    system -> formula list -> nat -> sequent -> fragment -> fragment **)
+
+let rec order_from g cuts start wanted d =
+  match wanted with
+  | [] -> d
+  | a :: as_ ->
+    (match seek a (skipn start (fragment_seq g cuts d)) with
+     | Some j -> order_from g cuts (S start) as_ (exchanges g cuts start j d)
+     | None -> fail)
+
+(** val order : system -> formula list -> sequent -> fragment -> fragment **)
+
+let order g cuts g0 d =
+  order_from g cuts O g0 d
+
+(** val unary : rule -> sequent -> fragment -> fragment **)
+
+let unary r x x0 =
+  FUnary ((CFin r), x, x0)
+
+(** val unfold_resource :
+    formula list -> formula list -> fragment -> fragment **)
+
+let unfold_resource cuts =
+  let q = resource cuts in (fun s d -> unary RMu (q :: s) d)
+
+(** val discard : formula list -> formula list -> fragment -> fragment **)
+
+let discard cuts =
+  let ts = tokens cuts in
+  let j = join_list ts in
+  let q = resource cuts in
+  let pair = FPar (q, q) in
+  let choices = FPlus (j, pair) in
+  let body = FPlus (FBot, choices) in
+  (fun s d ->
+  unfold_resource cuts s (unary RPlusL (body :: s) (unary RBot (FBot :: s) d)))
+
+(** val split_resource :
+    formula list -> formula list -> fragment -> fragment **)
+
+let split_resource cuts =
+  let ts = tokens cuts in
+  let j = join_list ts in
+  let q = resource cuts in
+  let pair = FPar (q, q) in
+  let choices = FPlus (j, pair) in
+  let body = FPlus (FBot, choices) in
+  (fun s d ->
+  unfold_resource cuts s
+    (unary RPlusR (body :: s)
+      (unary RPlusR (choices :: s) (unary RPar (pair :: s) d))))
+
+(** val select_token :
+    formula -> formula list -> formula list -> fragment -> fragment **)
+
+let rec select_token a fs s d =
+  match fs with
+  | [] -> fail
+  | f :: fs0 ->
+    (match fs0 with
+     | [] -> d
+     | _ :: _ ->
+       if formula_eqb a f
+       then unary RPlusL ((FPlus (f, (join_list fs0))) :: s) d
+       else unary RPlusR ((FPlus (f, (join_list fs0))) :: s)
+              (select_token a fs0 s d))
+
+(** val spend :
+    formula list -> formula -> formula list -> fragment -> fragment **)
+
+let spend cuts =
+  let ts = tokens cuts in
+  let j = join_list ts in
+  let q = resource cuts in
+  let pair = FPar (q, q) in
+  let choices = FPlus (j, pair) in
+  let body = FPlus (FBot, choices) in
+  (fun a s d ->
+  unfold_resource cuts s
+    (unary RPlusR (body :: s)
+      (unary RPlusL (choices :: s)
+        (select_token (FTensor (a, (dual a))) ts s d))))
+
+(** val expand : system -> formula list -> equation -> fragment **)
+
+let expand g cuts =
+  let q = resource cuts in
+  (fun e ->
+  let s = e.lhs in
+  let extra = app s (q :: []) in
+  let r = e.label in
+  (match r with
+   | CFin r0 ->
+     (match r0 with
+      | RAx ->
+        (match e.children with
+         | [] -> order g cuts extra (discard cuts s (FLeaf (r, s)))
+         | i :: l ->
+           (match l with
+            | [] -> FUnary (r, extra, (Hole i))
+            | j :: l0 ->
+              (match l0 with
+               | [] -> FBinary (r, extra, (Hole i), (Hole j))
+               | _ :: _ -> fail)))
+      | RCut (k, a) ->
+        (match e.children with
+         | [] -> FLeaf (r, extra)
+         | i :: l ->
+           (match l with
+            | [] -> FUnary (r, extra, (Hole i))
+            | j :: l0 ->
+              (match l0 with
+               | [] ->
+                 let l1 = app (firstn k s) (q :: []) in
+                 let h = app (skipn k s) (q :: []) in
+                 let f = FTensor (a, (dual a)) in
+                 let base0 = FBinary ((CFin (RTensor (length l1))),
+                   (f :: (app l1 h)), (Hole i), (Hole j))
+                 in
+                 let opened =
+                   spend cuts a (q :: (q :: s))
+                     (order g cuts (f :: (q :: (q :: s))) base0)
+                 in
+                 order g cuts extra
+                   (split_resource cuts s
+                     (split_resource cuts (q :: s) opened))
+               | _ :: _ -> fail)))
+      | RTensor k ->
+        (match e.children with
+         | [] -> FLeaf (r, extra)
+         | i :: l ->
+           (match l with
+            | [] -> FUnary (r, extra, (Hole i))
+            | j :: l0 ->
+              (match l0 with
+               | [] ->
+                 (match s with
+                  | [] -> FBinary (r, extra, (Hole i), (Hole j))
+                  | f :: g0 ->
+                    (match f with
+                     | FTensor (a, b) ->
+                       let l1 = app (firstn k g0) (q :: []) in
+                       let h = app (skipn k g0) (q :: []) in
+                       let base0 = FBinary ((CFin (RTensor (length l1))),
+                         ((FTensor (a, b)) :: (app l1 h)), (Hole i), (Hole j))
+                       in
+                       order g cuts extra
+                         (split_resource cuts s
+                           (order g cuts (q :: (q :: s)) base0))
+                     | _ -> FBinary (r, extra, (Hole i), (Hole j))))
+               | _ :: _ -> fail)))
+      | ROne ->
+        (match e.children with
+         | [] -> order g cuts extra (discard cuts s (FLeaf (r, s)))
+         | i :: l ->
+           (match l with
+            | [] -> FUnary (r, extra, (Hole i))
+            | j :: l0 ->
+              (match l0 with
+               | [] -> FBinary (r, extra, (Hole i), (Hole j))
+               | _ :: _ -> fail)))
+      | _ ->
+        (match e.children with
+         | [] -> FLeaf (r, extra)
+         | i :: l ->
+           (match l with
+            | [] -> FUnary (r, extra, (Hole i))
+            | j :: l0 ->
+              (match l0 with
+               | [] -> FBinary (r, extra, (Hole i), (Hole j))
+               | _ :: _ -> fail))))
+   | CNu ->
+     (match e.children with
+      | [] -> FLeaf (r, extra)
+      | i :: l ->
+        (match l with
+         | [] -> FUnary (r, extra, (Hole i))
+         | j :: l0 ->
+           (match l0 with
+            | [] -> FBinary (r, extra, (Hole i), (Hole j))
+            | _ :: _ -> fail)))))
+
+(** val stitch :
+    fragment -> nat option -> nat -> (nat * equation table0) * nat **)
+
+let rec stitch d reserved next =
+  match d with
+  | Hole i -> ((i, []), next)
+  | _ ->
+    (match reserved with
+     | Some j ->
+       (match d with
+        | Hole i -> ((i, []), next)
+        | FLeaf (r, g) ->
+          ((j, ((j, { lhs = g; label = r; children = [] }) :: [])), next)
+        | FUnary (r, g, p) ->
+          let (p0, k) = stitch p None next in
+          let (i, ps) = p0 in
+          ((j, ((j, { lhs = g; label = r; children = (i :: []) }) :: ps)), k)
+        | FBinary (r, g, p, q) ->
+          let (p0, k) = stitch p None next in
+          let (i, ps) = p0 in
+          let (p1, l) = stitch q None k in
+          let (j0, qs) = p1 in
+          ((j, ((j, { lhs = g; label = r; children =
+          (i :: (j0 :: [])) }) :: (app ps qs))), l))
+     | None ->
+       let after = S next in
+       (match d with
+        | Hole i -> ((i, []), next)
+        | FLeaf (r, g) ->
+          ((next, ((next, { lhs = g; label = r; children = [] }) :: [])),
+            after)
+        | FUnary (r, g, p) ->
+          let (p0, k) = stitch p None after in
+          let (i, ps) = p0 in
+          ((next, ((next, { lhs = g; label = r; children =
+          (i :: []) }) :: ps)), k)
+        | FBinary (r, g, p, q) ->
+          let (p0, k) = stitch p None after in
+          let (i, ps) = p0 in
+          let (p1, l) = stitch q None k in
+          let (j, qs) = p1 in
+          ((next, ((next, { lhs = g; label = r; children =
+          (i :: (j :: [])) }) :: (app ps qs))), l)))
+
+(** val stitch_all :
+    fragment list -> nat -> nat -> (nat * equation) list * nat **)
+
+let rec stitch_all ds i next =
+  match ds with
+  | [] -> ([], next)
+  | d :: rest ->
+    let (p, k) = stitch d (Some i) next in
+    let (_, es) = p in
+    let (rs, l) = stitch_all rest (S i) k in ((app es rs), l)
+
+(** val cut_resource_system : system -> formula list -> equation list **)
+
+let cut_resource_system g cuts =
+  let (all, n) = stitch_all (map (expand g cuts) g) O (length g) in
+  map (get { lhs = []; label = (CFin ROne); children = [] } all) (seq O n)
+
+(** val token_duals : formula list -> tree **)
+
+let rec token_duals = function
+| [] -> Leaf (RTop, (FTop :: []))
+| a :: rest ->
+  let p = intro_par (dual a) a (identity_on a) in
+  (match rest with
+   | [] -> p
+   | _ :: _ ->
+     intro_with (dual (FTensor (a, (dual a))))
+       (dual (join_list (tokens rest))) p (token_duals rest))
+
+(** val discharge : formula list -> tree **)
+
+let discharge cuts =
+  let one0 = Leaf (ROne, (FOne :: [])) in
+  let j = join_list (tokens cuts) in
+  let dup = intro_tensor FOne FOne one0 one0 in
+  let kept =
+    intro_with FOne (FWith ((dual j), (FTensor (FOne, FOne)))) one0
+      (intro_with (dual j) (FTensor (FOne, FOne)) (token_duals cuts) dup)
+  in
+  cut_on FOne one0 (coind_tree (dual (resource_body j)) FOne (intro_bot kept))
+
+type polynomial =
+| Hole0
+| Unit
+| Truth
+| Times of polynomial * polynomial
+| Meet of polynomial * polynomial
+| Sum of polynomial * polynomial
+
+(** val fill : polynomial -> formula -> formula **)
+
+let rec fill p x =
+  match p with
+  | Hole0 -> x
+  | Unit -> FOne
+  | Truth -> FTop
+  | Times (a, b) -> FTensor ((fill a x), (fill b x))
+  | Meet (a, b) -> FWith ((fill a x), (fill b x))
+  | Sum (a, b) -> FPlus ((fill a x), (fill b x))
+
+(** val binder0 : polynomial -> formula **)
+
+let binder0 p =
+  FNu (fill p (FVar O))
+
+(** val lift2 :
+    ('a1 -> 'a2 -> 'a3) -> 'a1 option -> 'a2 option -> 'a3 option **)
+
+let lift2 f x y =
+  match x with
+  | Some a -> (match y with
+               | Some b -> Some (f a b)
+               | None -> None)
+  | None -> None
+
+(** val recognize : formula -> polynomial option **)
+
+let rec recognize = function
+| FTop -> Some Truth
+| FOne -> Some Unit
+| FVar i -> (match i with
+             | O -> Some Hole0
+             | S _ -> None)
+| FTensor (a, b0) ->
+  lift2 (fun x x0 -> Times (x, x0)) (recognize a) (recognize b0)
+| FPlus (a, b0) ->
+  lift2 (fun x x0 -> Sum (x, x0)) (recognize a) (recognize b0)
+| FWith (a, b0) ->
+  lift2 (fun x x0 -> Meet (x, x0)) (recognize a) (recognize b0)
+| _ -> None
+
+(** val body_proof : polynomial -> tree **)
+
+let rec body_proof p = match p with
+| Truth -> Leaf (RTop, (FTop :: []))
+| Times (a, b) ->
+  Binary ((RTensor O), ((fill p FOne) :: []), (body_proof a), (body_proof b))
+| Meet (a, b) ->
+  Binary (RWith, ((fill p FOne) :: []), (body_proof a), (body_proof b))
+| Sum (a, _) -> Unary (RPlusL, ((fill p FOne) :: []), (body_proof a))
+| _ -> Leaf (ROne, (FOne :: []))
+
+(** val convert : polynomial -> tree **)
+
+let convert p =
+  let a = fill p FOne in
+  Binary ((RCoind FOne), ((binder0 p) :: []), (Leaf (ROne, (FOne :: []))),
+  (Unary (RBot, (FBot :: (a :: [])), (body_proof p))))
+
+(** val polynomial_nu : sequent -> tree option **)
+
+let polynomial_nu = function
+| [] -> None
+| f :: l ->
+  (match f with
+   | FNu b ->
+     (match l with
+      | [] -> option_map convert (recognize b)
+      | _ :: _ -> None)
+   | _ -> None)
 
 (** val finite_contextb :
     (sequent -> bool) -> nat -> system -> nat -> bool **)
@@ -1743,62 +4739,45 @@ let finite_fold g i =
   let d = S (length g) in
   if finite_contextb polynomial_boundary d g i then fold_graph d g i else None
 
-(** val goal_at : system -> nat -> sequent **)
+(** val endsequent : equation list -> nat -> sequent **)
 
-let goal_at g i =
-  match nth_error g i with
-  | Some e -> e.lhs
-  | None -> []
+let endsequent g i =
+  (equation_at g i).lhs
 
-(** val passes : equation list -> nat -> bool **)
+(** val manuscript_candidate : equation list -> nat -> tree option **)
 
-let passes g i =
-  progressb (length g) (graph_edges g) i
+let manuscript_candidate g i =
+  match cut_formulas g with
+  | [] -> Some (compile_cutfree_raw g i)
+  | f :: l ->
+    let generators = fresh_generators g (f :: l) in
+    let expanded = cut_resource_system g generators in
+    if local_check expanded i
+    then Some
+           (reorder (endsequent g i)
+             (cut_on (resource generators) (compile_cutfree_raw expanded i)
+               (discharge generators)))
+    else None
 
-(** val hints_for : system -> formula list **)
+(** val checked_tree : sequent -> tree -> tree option **)
 
-let hints_for g =
-  nodup formula_dec
-    (filter (scoped O) (flat_map (fun e -> flat_map subformulas e.lhs) g))
+let checked_tree =
+  checked_at
 
-(** val fast_at : nat -> system -> nat -> tree option **)
+(** val manuscript_convert : equation list -> nat -> tree option **)
 
-let fast_at depth g i =
-  let g0 = goal_at g i in
-  checked_at0 g0
-    (match universal_nu g0 with
-     | Some t -> Some t
-     | None ->
-       (match recognize0 g0 with
-        | Some t -> Some t
-        | None ->
-          (match finite_fold g i with
-           | Some p -> Some p
-           | None ->
-             let solve = focus depth (hints_for g) in
-             (match direct_with solve (S (length g)) g i with
-              | Some p -> Some p
-              | None -> solve g0))))
+let manuscript_convert g i =
+  match manuscript_candidate g i with
+  | Some p -> checked_tree (endsequent g i) p
+  | None -> None
 
-(** val enumerate_at : system -> nat -> tree **)
+(** val compile_accepted : equation list -> nat -> tree option **)
 
-let enumerate_at g i =
-  fair_proof (hints_for g) (goal_at g i)
-
-(** val try_depths : nat list -> system -> nat -> tree option **)
-
-let rec try_depths ds g i =
-  match ds with
-  | [] -> None
-  | d :: rest ->
-    (match fast_at d g i with
-     | Some p -> Some p
-     | None -> try_depths rest g i)
-
-(** val translate : system -> nat -> tree **)
-
-let translate g i =
-  match try_depths ((S (S (S O))) :: ((S (S (S (S (S O))))) :: ((S (S (S (S (S
-          (S (S (S O)))))))) :: []))) g i with
-  | Some p -> p
-  | None -> enumerate_at g i
+let compile_accepted g i =
+  let g0 = endsequent g i in
+  (match finite_fold g i with
+   | Some p -> checked_tree g0 p
+   | None ->
+     (match direct (S (length g)) g i with
+      | Some p -> checked_tree g0 p
+      | None -> manuscript_convert g i))

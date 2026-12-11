@@ -6,9 +6,9 @@ Lean verifies the translation from cyclic proofs to inductive proofs, with cut a
 
 ## Interactive proof conversion
 
-Enter named cyclic proof equations and inspect both the cyclic derivation and the finite inductive proof in the [μMALL Proof Workbench](https://mumall-proof-workbench.plushechidna8.chatgpt.site). The program is extracted from Rocq to OCaml and compiled to JavaScript. It also runs from the command line with `node rocq/translate.cjs`.
+The repository's workbench typesets named cyclic equations and the resulting inductive proof. Run the browser interface locally with `python3 -m http.server --directory web 8000` or use the same extracted program with `node rocq/translate.cjs`.
 
-The constructive Rocq development verifies every output, proves direct translation for acyclic proofs and several families of genuine cycles, and gives an exhaustive fallback for inductively provable sequents. Unrestricted totality from finite progress remains open in Rocq. A separate two-clock example shows that extracting a progressing thread on every arbitrary branch from a finite progress check would imply the limited principle of omniscience. [Rocq verification guide](rocq/README.md) · [Finite progress and the two-clock example](rocq/PROGRESS.md)
+The Rocq converter constructs proofs from the cyclic equations, including coinvariants from prioritized fixed-point equations. The browser and CLI use the automatically extracted code and check every derivation before returning it. General totality of this implementation remains an open theorem in Rocq. A two-clock example shows that choosing a progressing thread on every arbitrary branch from a finite progress check would imply the limited principle of omniscience. [Rocq verification guide](rocq/README.md) · [Construction and extraction](rocq/DIRECT.md) · [Two-clock example](rocq/PROGRESS.md)
 
 ## Manuscript and formalization
 

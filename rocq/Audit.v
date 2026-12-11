@@ -48,3 +48,18 @@ Check copy_least.
 Print Assumptions copy_least.
 Check copy_greatest.
 Print Assumptions copy_greatest.
+
+Require Import ParityMonitor ArenaReplay DirectedConversion.
+
+Print lasso_correctness.
+Print directed_conversion_complete.
+Check trace_buchi_bounded.
+Print Assumptions trace_buchi_bounded.
+Check returning_agrees.
+Print Assumptions returning_agrees.
+Check manuscript_convert_sound.
+Print Assumptions manuscript_convert_sound.
+Check directed_convert_sound.
+Print Assumptions directed_convert_sound.
+Check directed_convert_finite_context.
+Print Assumptions directed_convert_finite_context.

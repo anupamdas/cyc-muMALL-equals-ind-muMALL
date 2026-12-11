@@ -1,6 +1,5 @@
-(** Entry points used by the browser. The status of unrestricted totality
-    is stated in README.md. No progress hypothesis is needed for soundness
-    of an output: it can also be checked independently as a finite tree. *)
+(** Proof search and its original interface. The proof-directed converter
+    used by the workbench is defined separately in DirectedConversion.v. *)
 From Coq Require Import List Bool Arith.PeanoNat.
 Require Import Kernel Equations Progress Edges Polynomial Compositional PeriodicDDS Focus Enumeration Totality FairSearch SideCycle FiniteFold.
 Import ListNotations.
