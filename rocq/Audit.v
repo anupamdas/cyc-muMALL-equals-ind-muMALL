@@ -63,3 +63,11 @@ Check directed_convert_sound.
 Print Assumptions directed_convert_sound.
 Check directed_convert_finite_context.
 Print Assumptions directed_convert_finite_context.
+
+Require Import ProofBuildCorrect EquationSolverCorrect.
+Print Assumptions reorder_correct.
+Print Assumptions map_ent_correct.
+Print Assumptions inferred_correct.
+Print Assumptions infer_bound_correct.
+Print Assumptions head_body_apply.
+Print Assumptions valuation_cons.
