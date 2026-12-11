@@ -48,7 +48,7 @@ The masking recursion processes unfolded binders by size. For a least binder it 
 
 `manuscript_convert_sound` and `directed_convert_sound` are closed Rocq theorems. They certify every returned tree without a determinization axiom. The [audit](Audit.v) also checks the finite progress, equation and persistence results. The concrete replay uses the same operations as the generic persistence proof. Relating its concrete sequent macros, equation transports, marked arenas and cut expansion to that proof is the remaining uniform verification. `directed_conversion_complete` states the missing result for the executable. A proof of this result from `lasso_correctness` remains open in Rocq.
 
-Run the commands below from the repository root. The native examples exercise the full construction for conjunction, mixed fixed points and exchange, and exercise the public converter on a cyclic proof with cut. The browser tests invoke the extracted bundle through the same worker as the web page.
+Run the commands below from the repository root. The native examples exercise the full construction for conjunction, mixed fixed points, exchange and a thread born at a cut. They also exercise the public converter on a cut inside a cycle. The browser tests invoke the extracted bundle through the same worker as the web page.
 
 ```sh
 make -C rocq directed

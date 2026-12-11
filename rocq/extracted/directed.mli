@@ -1259,3 +1259,5 @@ val mixed_return : system
 val exchange_return : system
 
 val cut_cycle : system
+
+val cut_to_cycle : system

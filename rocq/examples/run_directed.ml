@@ -29,4 +29,6 @@ let () =
   verify_conversion manuscript_convert "Exchange return through the manuscript compiler"
     [nu_id; nu_id] exchange_return;
   verify_conversion directed_convert "Public conversion of a cyclic proof with cut"
-    [nu_id] cut_cycle
+    [nu_id] cut_cycle;
+  verify_conversion manuscript_convert "Thread born at a cut through the manuscript compiler"
+    [nu_id] cut_to_cycle

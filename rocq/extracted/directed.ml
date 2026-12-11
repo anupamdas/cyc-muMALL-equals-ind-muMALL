@@ -6002,3 +6002,12 @@ let cut_cycle =
   (S O))) :: [])) } :: ({ lhs = (FOne :: []); label = (CFin ROne); children =
   [] } :: ({ lhs = (FBot :: (a :: [])); label = (CFin RBot); children =
   (O :: []) } :: [])))
+
+(** val cut_to_cycle : system **)
+
+let cut_to_cycle =
+  let a = FNu (FVar O) in
+  { lhs = (a :: []); label = (CFin (RCut (O, a))); children = ((S O) :: ((S (S
+  O)) :: [])) } :: ({ lhs = (a :: []); label = CNu; children = ((S
+  O) :: []) } :: ({ lhs = ((dual a) :: (a :: [])); label = (CFin RAx);
+  children = [] } :: []))

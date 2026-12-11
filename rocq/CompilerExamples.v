@@ -19,6 +19,13 @@ Definition cut_cycle : system :=
    Equation [FOne] (CFin ROne) [];
    Equation [FBot;a] (CFin RBot) [0]].
 
+(** The progressing occurrence starts at the cut premise. *)
+Definition cut_to_cycle : system :=
+  let a := FNu (FVar 0) in
+  [Equation [a] (CFin (RCut 0 a)) [1;2];
+   Equation [a] CNu [1];
+   Equation [dual a;a] (CFin RAx) []].
+
 Example full_construction_with :
   option_map check (manuscript_convert stream_equations 0) = Some true.
 Proof. vm_compute. reflexivity. Qed.
