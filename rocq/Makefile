@@ -2,7 +2,7 @@
 # containing .vo files produced by another Rocq release.
 ROCQ ?= rocq
 BUILD := _build
-MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter PersistenceCompiler EquationTerms EquationEvidence DirectedExamples ProofBuild CompileEquations ProofBuildCorrect EquationSolverCorrect EquationBlockCorrect ParityMonitor MarkedProfiles MaskSyntax ArenaReplay Transfer MaskingCompiler CutResource CutDischargeCorrect DirectedConversion CompilerExamples Audit Extract ExtractDirected
+MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter PersistenceCompiler EquationTerms EquationEvidence DirectedExamples ProofBuild CompileEquations ProofBuildCorrect EquationSolverCorrect EquationBlockCorrect EquationPinCorrect ParityMonitor MarkedProfiles MaskSyntax MaskingSchedule ArenaReplay Transfer MaskingCompiler MaskingCorrect CutResource CutDischargeCorrect DirectedConversion SimulationAssembly CompilerExamples Audit Extract ExtractDirected
 SOURCES := $(addsuffix .v,$(MODULES))
 
 .PHONY: all check engine directed test clean
