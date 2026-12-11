@@ -64,10 +64,16 @@ Print Assumptions directed_convert_sound.
 Check directed_convert_finite_context.
 Print Assumptions directed_convert_finite_context.
 
-Require Import ProofBuildCorrect EquationSolverCorrect.
+Require Import ProofBuildCorrect EquationSolverCorrect EquationBlockCorrect
+  MaskSyntax CutDischargeCorrect.
 Print Assumptions reorder_correct.
 Print Assumptions map_ent_correct.
 Print Assumptions inferred_correct.
 Print Assumptions infer_bound_correct.
 Print Assumptions head_body_apply.
 Print Assumptions valuation_cons.
+Print Assumptions block_bound_correct.
+Print Assumptions mask_variable_inst.
+Print Assumptions mask_subst_small.
+Print Assumptions discharge_correct.
+Print Assumptions remove_resource_correct.
