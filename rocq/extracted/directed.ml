@@ -1739,13 +1739,19 @@ module FiniteReach =
   let fresh eqd k q =
     nodup eqd (filter (absent eqd k) q)
 
+  (** val fresh_batch :
+      ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> 'a1 list **)
+
+  let fresh_batch =
+    fresh
+
   (** val gather :
       ('a1 -> 'a1 -> bool) -> 'a1 list -> ('a1 -> 'a1 list) -> 'a1 list -> 'a1
       list -> 'a1 list **)
 
   let rec gather eqd seeds next k q =
-    let add0 = fresh eqd k q in
-    (match add0 with
+    let s = fresh_batch eqd k q in
+    (match s with
      | [] -> k
      | a :: l ->
        let batch = a :: l in

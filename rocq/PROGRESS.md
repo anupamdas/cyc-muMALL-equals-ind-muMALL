@@ -47,7 +47,7 @@ $$
 
 If true occurs arbitrarily late, some $f(i)$ is true. If false occurs arbitrarily late, then each $f(i)$ is false. This is precisely LPO. Rocq checks this implication constructively, including the calculation of the two occurrence tracks and the conversion of arbitrary starting depths to round boundaries.
 
-The obstruction concerns supplying a branch witness from the finite check. It leaves open a constructive conversion based on finite data alone. For this example take the coinvariant $\top$ for one occurrence of $G$. The two coinduction premises, after exchange at the conclusion, are $\top,K,G$ by the $\top$ rule and $0,\top$ by identity. The resulting proof has four nodes counting the exchange.
+The obstruction concerns supplying a branch witness from the finite check. The full Rocq simulation uses the criterion for ultimately periodic branches under two premises about the executable parity monitor. For this example take the coinvariant $\top$ for one occurrence of $G$. The two coinduction premises, after exchange at the conclusion, are $\top,K,G$ by the $\top$ rule and $0,\top$ by identity. The resulting proof has four nodes counting the exchange. [Verification guide](../VERIFICATION.md) · [Try the two-clock example](https://anupamdas.github.io/cyc-muMALL-equals-ind-muMALL/)
 
 ## Verification
 

@@ -4,7 +4,7 @@ Prepared for Anupam Das by ChatGPT.
 
 The Rocq converter takes a finite system of cyclic μMALL proof equations and emits a finite tree of inductive inferences. The browser and command line run the automatically extracted program. The converter constructs coinvariants from the proof equations and checks the resulting tree against the requested endsequent.
 
-Rocq proves the full simulation for progressing finite equation systems, including equations with cuts, from two explicit properties of the executable parity monitor. The [verification guide](WITNESSES.md) states the theorem, its monitor premises, and how to reproduce the extraction. The [Lean development](../VERIFICATION.md) also verifies the manuscript's regular-tree theorem.
+Rocq proves the full simulation for progressing finite equation systems, including equations with cuts, from two explicit properties of the executable parity monitor. The verification guide states the theorem, its monitor premises, and how to reproduce the extraction. [Verification guide](../VERIFICATION.md) · [Proof construction](WITNESSES.md)
 
 ## Entering a proof
 
@@ -30,7 +30,7 @@ s : |- nu X. X = nu(s)
 EOF_PROOF
 ```
 
-To use the web interface locally, run `python3 -m http.server --directory web 8000` and open `http://localhost:8000/`. All proof processing runs in the browser. The worker can be terminated without losing the equations.
+All proof processing runs in the browser. The worker can be terminated without losing the equations. To use the web interface locally, run `python3 -m http.server --directory web 8000` and open `http://localhost:8000/`. [GitHub Pages workbench](https://anupamdas.github.io/cyc-muMALL-equals-ind-muMALL/)
 
 The checked build used Rocq 9.2, its standard library and independent checker, OCaml 5.3.0, ocamlfind, Yojson and js_of_ocaml 5.9.1. GNU Make and Node are also used. From a checkout with these tools installed, run:
 
@@ -47,7 +47,7 @@ Both extraction drivers generate OCaml from the checked Rocq definitions. The br
 
 A formula is raw de Bruijn syntax with decidable scope. Every input and output sequent consists of closed formulas. An atom has a numeric name and a polarity. Positive bound variables are self-dual in open syntax. Instantiation of a binder removes the bound index and substitutes a closed formula, also under further binders. A context is an ordered list of occurrences. The principal formula is at the head in the Rocq presentation. Exchange is an explicit adjacent swap. A cut or tensor carries the size of the left context and preserves both residual context orders. Identity is available at every closed formula.
 
-A cyclic input consists of a finite list of labelled equations and a root index. A reference denotes the whole unfolding at an equation. Distinct ports and distinct occurrence slots retain their identities even when their sequents display identically. Every listed equation must be locally correct, including unused equations. Only branches reachable from the chosen root enter the progress test. This is a finite presentation suitable for user input. The manuscript and the Lean theorem start from a regular nonwellfounded tree.
+A cyclic input consists of a finite list of labelled equations and a root index. A reference denotes the whole unfolding at an equation. Distinct ports and distinct occurrence slots retain their identities even when their sequents display identically. Every listed equation must be locally correct, including unused equations. Only branches reachable from the chosen root enter the progress test. The manuscript starts from a regular nonwellfounded tree. The Rocq theorem takes an explicit finite presentation of it. [Manuscript, Section 7](../paper/regular-tree-proof.pdf)
 
 A finitary output is a tree with an explicit rule and sequent at every node. At a greatest fixed point the only primitive finitary introduction is coinduction. With head-principal order, the premises for $\vdash \nu X.F,\Gamma$ with coinvariant $C$ are $\vdash C,\Gamma$ and $\vdash C^\perp,F(C)$. The calculus includes cut. Checkers enforce scope, arity, formula equality, every premise sequent, and occurrence multiplicities.
 
