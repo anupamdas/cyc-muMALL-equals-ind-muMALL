@@ -1,0 +1,42 @@
+(** Native example that runs an actual one-step masking comparison on
+    cyclic equations. The test uses the precise finite persistence check. *)
+From Coq Require Import List.
+Require Import Kernel Equations ProofBuild ProofBuildCorrect EquationBlockCorrect
+  MarkedProfiles MaskSyntax WitnessEquations WitnessProfiles WitnessFull WitnessSimulation
+  WitnessCharts WitnessCompareGraph WitnessArena WitnessUnfoldPort WitnessComparison.
+Import ListNotations.
+
+Definition greatest_loop_formula := FNu (FVar 0).
+Definition greatest_loop_system := [Equation [greatest_loop_formula] CNu [0]].
+Definition greatest_loop_mark := whole greatest_loop_system 0.
+
+Lemma greatest_loop_local : local_check greatest_loop_system 0 = true.
+Proof. reflexivity. Qed.
+Lemma greatest_loop_cut_free : cut_free_system greatest_loop_system.
+Proof. apply no_cut_labels; reflexivity. Qed.
+Lemma greatest_loop_mark_legal : legal_mark greatest_loop_system greatest_loop_mark.
+Proof. apply whole_legal; auto with arith. Qed.
+Lemma greatest_loop_live : nonempty greatest_loop_mark = true.
+Proof. reflexivity. Qed.
+Lemma greatest_loop_fresh : ~ In greatest_loop_formula (keys []).
+Proof. intros []. Qed.
+
+Definition arrow_top a (C : scoped 0 a = true) : Arrow a FTop.
+Proof.
+  exists (reorder [dual a;FTop] (Leaf RTop [FTop;dual a])).
+  apply reorder_correct. eapply certifies_change; [apply Permutation.perm_swap|].
+  apply certifies_as_perm,checked_leaf; [cbn [closed_seq forallb scoped]; now rewrite Substitution.scoped_dual,C|apply sTop].
+Defined.
+
+Definition native_comparison (F : monitor_finiteness) : option tree.
+Proof.
+  set (C := @make_setup greatest_loop_system 0 [] greatest_loop_formula FTop greatest_loop_mark
+      greatest_loop_local F greatest_loop_mark_legal).
+  set (graph := @make_comparison_graph greatest_loop_system C 0 greatest_loop_local greatest_loop_fresh).
+  assert (Birth : @birth_proofs greatest_loop_system C).
+  { intros k K. apply arrow_top,closed_value. constructor. }
+  assert (Lift : Arrow (mask [] greatest_loop_formula) FTop) by (apply arrow_top; reflexivity).
+  exact (option_map (@proj1_sig tree _)
+      (@compare_after_check greatest_loop_system C graph 0 greatest_loop_local greatest_loop_fresh
+        (Forall_nil _) eq_refl greatest_loop_cut_free greatest_loop_live Lift Birth)).
+Defined.

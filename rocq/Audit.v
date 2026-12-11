@@ -135,3 +135,36 @@ Require Import WitnessDecoration.
 Check advance_colours_spec.
 Print Assumptions advance_colours_spec.
 Print Assumptions advance_marks_exact.
+
+Require Import WitnessCharts WitnessCompareGraph WitnessCompareFinite WitnessDual WitnessArena
+  WitnessRankRows WitnessRouting WitnessBucketCopy WitnessRoleRows WitnessPortInput WitnessPortFormula
+  WitnessLocalRules WitnessUnfoldPort WitnessPersistenceCheck WitnessComparison WitnessTranslation.
+Print Assumptions reachable_partition.
+Print Assumptions indexed_comparison.
+Print Assumptions value_dual.
+Print Assumptions operand_projection.
+Print Assumptions compare_grouped_copy.
+Check base_to_chart.
+Print Assumptions base_to_chart.
+Check padded_premise.
+Print Assumptions padded_premise.
+Check fix_shape.
+Print Assumptions fix_shape.
+Check comparison_local.
+Print Assumptions comparison_local.
+Check check_persistence_spec.
+Print Assumptions check_persistence_spec.
+Check compare_after_check.
+Print Assumptions compare_after_check.
+Print concrete_persistence.
+Check simulate_cutfree_binders.
+Print Assumptions simulate_cutfree_binders.
+Check translate_with_normalization.
+Print Assumptions translate_with_normalization.
+
+Require Import WitnessLassoPath WitnessMonitor WitnessTrack WitnessCycleSign.
+Print Assumptions comparison_lasso_path.
+Print Assumptions periodic_monitor_correct.
+Print Assumptions continued_track.
+Print Assumptions switched_track.
+Print Assumptions negative_or_old_even.

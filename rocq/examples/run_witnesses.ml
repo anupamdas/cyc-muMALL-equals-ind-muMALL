@@ -12,4 +12,7 @@ let () =
   print_endline "Checked inductive proof of nu X. (1 & X) from a cyclic arena";
   if not (List.for_all check profile_example_proofs) then
     failwith "A profile bound failed the proof checker";
-  print_endline "Checked both endpoint profile bounds on the cyclic example"
+  print_endline "Checked both endpoint profile bounds on the cyclic example";
+  match native_comparison (Obj.repr ()) with
+  | Some proof when check proof -> print_endline "Checked the full masking comparison on a cyclic unfolding"
+  | _ -> failwith "The native masking comparison failed"
