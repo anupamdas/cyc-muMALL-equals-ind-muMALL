@@ -49,16 +49,17 @@ Proof.
     intros i [<-|I]; [lia|now apply Min].
 Defined.
 
-Theorem refined_walk_roles width a :
+Theorem refined_walk_roles_on_ports width a :
   (forall e, In e (ports a) -> source e < width) ->
-  (forall e r, continues a r e = true -> present a (source e) r = true) ->
+  (forall e r, In e (ports a) -> continues a r e = true -> present a (source e) r = true) ->
   closed_walk_roles a -> closed_walk_roles (refined_arena width a).
 Proof.
   intros Width Present Proof v w Path Nonempty. cbn [refined_arena ports] in Path.
   destruct (Proof v w Path Nonempty) as (z&r&(first&First&Z)&R&P&Even&Cont&Min).
-  assert (Bounds : forall e, In e w -> source e < width).
-  { intros e I. apply Width. clear -Path I. induction Path; [contradiction|].
+  assert (Ports : forall e, In e w -> In e (ports a)).
+  { intros e I. clear -Path I. induction Path; [contradiction|].
     destruct I as [<-|I0]; auto. }
+  assert (Bounds : forall e, In e w -> source e < width) by (intros e H; now apply Width,Ports).
   assert (NotNil : map source w <> []) by (destruct w; [contradiction|discriminate]).
   destruct (@min_at (fun x => refine_rank width (priority a x r) x) (map source w) NotNil)
       as [m [M Small]].
@@ -72,9 +73,18 @@ Proof.
     specialize (Small z I). lia. }
   exists (source e),r. repeat split; auto.
   - exists e; auto.
-  - apply Present,Cont,E.
+  - eapply Present; [now apply Ports|now apply Cont].
   - cbn [refined_arena priority]. now rewrite refine_rank_even,OldMin.
   - intros p I; apply Small,in_map,I.
 Qed.
 
+Theorem refined_walk_roles width a :
+  (forall e, In e (ports a) -> source e < width) ->
+  (forall e r, continues a r e = true -> present a (source e) r = true) ->
+  closed_walk_roles a -> closed_walk_roles (refined_arena width a).
+Proof.
+  intros Width Present Walk. apply refined_walk_roles_on_ports; auto.
+Qed.
+
 Print Assumptions refined_walk_roles.
+Print Assumptions refined_walk_roles_on_ports.

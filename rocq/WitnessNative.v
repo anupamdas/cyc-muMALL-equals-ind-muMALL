@@ -40,3 +40,24 @@ Proof.
       (@compare_after_check greatest_loop_system C graph 0 greatest_loop_local greatest_loop_fresh
         (Forall_nil _) eq_refl greatest_loop_cut_free greatest_loop_live Lift Birth)).
 Defined.
+
+Require Import WitnessCutFreeProgress.
+
+Definition branching_loop_formula := FNu (FWith FOne (FVar 0)).
+Definition branching_loop_system :=
+  [Equation [branching_loop_formula] CNu [1];
+   Equation [FWith FOne branching_loop_formula] (CFin RWith) [2;0];
+   Equation [FOne] (CFin ROne) []].
+
+Example branching_loop_well_formed : local_check branching_loop_system 0 = true.
+Proof. vm_compute; reflexivity. Qed.
+
+Definition mixed_loop_formula := FNu (FMu (FWith FOne (FVar 1))).
+Definition mixed_loop_system :=
+  [Equation [mixed_loop_formula] CNu [1];
+   Equation [FMu (FWith FOne mixed_loop_formula)] (CFin RMu) [2];
+   Equation [FWith FOne mixed_loop_formula] (CFin RWith) [3;0];
+   Equation [FOne] (CFin ROne) []].
+
+Example mixed_loop_well_formed : local_check mixed_loop_system 0 = true.
+Proof. vm_compute; reflexivity. Qed.

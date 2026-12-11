@@ -168,3 +168,24 @@ Print Assumptions periodic_monitor_correct.
 Print Assumptions continued_track.
 Print Assumptions switched_track.
 Print Assumptions negative_or_old_even.
+
+Require Import WitnessHistory WitnessMaskedThread WitnessBuchi WitnessThreadPath WitnessOwner
+  WitnessTraceAcceptance WitnessSettling WitnessLiveRun WitnessCutFreeProgress.
+Print Assumptions trace_run_decodes.
+Print Assumptions trace_run_encodes.
+Print Assumptions least_switches_stop.
+Print Assumptions settling_yields.
+Check monitor_supplies_persistence.
+Print Assumptions monitor_supplies_persistence.
+Check translate_cutfree_with_monitor.
+Print Assumptions translate_cutfree_with_monitor.
+Check convert_cutfree_checked.
+Print Assumptions convert_cutfree_checked.
+Check translate_normalizing_with_monitor.
+Print Assumptions translate_normalizing_with_monitor.
+
+Require Import WitnessCutLayout WitnessCutRules WitnessCutExpand.
+Check expanded_entry_sequence.
+Print Assumptions expanded_entry_sequence.
+Check expand_local.
+Print Assumptions expand_local.
