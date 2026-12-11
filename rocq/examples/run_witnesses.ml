@@ -6,4 +6,7 @@ let () =
   Printf.printf "%d checked comparison proofs for exact mixed-priority pinning\n"
     (List.length mixed_pin_proofs);
   Printf.printf "%d checked comparison proofs for copying a mixed hierarchy\n"
-    (List.length mixed_copy_proofs)
+    (List.length mixed_copy_proofs);
+  if not (check loop_replay_proof) then
+    failwith "The proof extracted from the cyclic replay failed the checker";
+  print_endline "Checked inductive proof of nu X. (1 & X) from a cyclic arena"

@@ -108,3 +108,13 @@ Print Assumptions coinduction_at_head.
 Print Assumptions profile_rows_closed.
 Print Assumptions port_tensor.
 Print Assumptions port_with.
+
+Require Import WitnessFull WitnessThreads WitnessPriority WitnessReplay WitnessExamples.
+Check full_profile_bound.
+Print Assumptions full_profile_bound.
+Check least_unfolding_excluded.
+Print Assumptions least_unfolding_excluded.
+Print Assumptions refined_walk_roles.
+Check replay_witness.
+Print Assumptions replay_witness.
+Print Assumptions loop_replay_goal.

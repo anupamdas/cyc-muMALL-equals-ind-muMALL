@@ -1,6 +1,6 @@
 (** A mixed-priority example for native extraction of the proof terms. *)
-From Coq Require Import List.
-Require Import Kernel CompileEquations EquationSolverCorrect EquationBlockCorrect WitnessPin WitnessCopy.
+From Coq Require Import List Bool Arith.PeanoNat Sorting.Permutation.
+Require Import Kernel CompileEquations EquationSolverCorrect EquationBlockCorrect WitnessPin WitnessCopy ProofBuildCorrect PersistenceCompiler WitnessCoinduction WitnessPorts WitnessReplay.
 Import ListNotations.
 
 Definition mixed_rows : list row :=
@@ -55,3 +55,54 @@ Proof.
        (fun _ _ => eq_refl)) as Both.
   exact (flat_map (fun k => [proj1_sig (fst Both k);proj1_sig (snd Both k)]) [0;1;2;3]).
 Defined.
+
+(** A greatest fixed point with a genuine back edge. *)
+Definition loop_port : port := Port 0 1 0.
+Definition loop_present v r := (v =? 0) && (r =? 0).
+Definition loop_arena : arena :=
+  Arena [loop_port] [0] loop_present (fun _ _ => true) (fun _ _ => 0).
+Definition loop_rows r :=
+  if r =? 0 then [Row 0 0 (EWith (Constant FOne) (Reference 0))] else [].
+
+Definition loop_data : arena_rows loop_arena.
+Proof.
+  refine (@Build_arena_rows loop_arena [0] _ _ loop_rows _ _ _ _ _ _).
+  - intros e [<-|[]]; now left.
+  - repeat constructor. tauto.
+  - intros [|r]; cbn; repeat constructor; tauto.
+  - intros [|r]; cbn [loop_rows]; repeat constructor.
+  - intros [|v] [|r]; cbn; intuition discriminate.
+  - intros [|r] v; cbn; tauto.
+  - intros [|r] z; cbn; [intros [<-|[]]; reflexivity|intros []].
+  - intros [|r]; cbn; repeat constructor.
+Defined.
+
+Lemma loop_progress : finite_persistence loop_arena.
+Proof.
+  apply persistence_from_closed_walks. intros v w W N.
+  destruct w as [|e w]; [contradiction|].
+  assert (E : e = loop_port).
+  { inversion W; subst; cbn in *; intuition congruence. }
+  subst e. exists 0,0. repeat split; cbn; auto.
+  exists loop_port; cbn; auto.
+Qed.
+
+Definition loop_local : port_rule loop_data.
+Proof.
+  intros v V vals Closed Prem Back. assert (v = 0) by (destruct V as [A|[]]; symmetry; exact A). subst v.
+  change (Derivation [FWith FOne (at_value (vals 0) 0)]).
+  apply with_derivation with (g:=[]).
+  - exists (Leaf ROne [FOne]); apply certifies_as_perm,checked_leaf; [reflexivity|apply sOne].
+  - exact (Prem loop_port (or_introl eq_refl) eq_refl).
+Defined.
+
+Definition loop_replay_proof : tree :=
+  proj1_sig (@replay_witness loop_arena loop_data loop_local 0 loop_progress (or_introl eq_refl)).
+
+Lemma loop_replay_goal : root loop_replay_proof = [FNu (FWith FOne (FVar 0))].
+Proof.
+  pose proof (proj1 (proj2_sig (@replay_witness loop_arena loop_data loop_local 0 loop_progress
+                    (or_introl eq_refl)))) as W.
+  change (Permutation (root loop_replay_proof) [FNu (FWith FOne (FVar 0))]) in W.
+  apply Permutation_length_1_inv. symmetry; exact W.
+Qed.

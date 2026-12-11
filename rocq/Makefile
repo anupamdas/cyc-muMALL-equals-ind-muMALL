@@ -3,7 +3,7 @@
 ROCQ ?= rocq
 BUILD := _build
 MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter PersistenceCompiler EquationTerms EquationEvidence DirectedExamples ProofBuild CompileEquations ProofBuildCorrect EquationSolverCorrect EquationBlockCorrect EquationPinCorrect ParityMonitor MarkedProfiles MaskSyntax MaskingSchedule ArenaReplay Transfer MaskingCompiler MaskingCorrect CutResource CutDischargeCorrect DirectedConversion SimulationAssembly CompilerExamples Audit Extract ExtractDirected
-WITNESSES := WitnessEquations WitnessPin WitnessBlocks WitnessCopy WitnessFinite WitnessProfiles WitnessCoinduction WitnessPorts WitnessExamples
+WITNESSES := WitnessEquations WitnessPin WitnessBlocks WitnessCopy WitnessFinite WitnessProfiles WitnessCoinduction WitnessPorts WitnessThreads WitnessPriority WitnessFull WitnessReplay WitnessExamples
 MODULES := $(filter-out Audit Extract ExtractDirected,$(MODULES)) $(WITNESSES) Audit Extract ExtractDirected ExtractWitnesses
 SOURCES := $(addsuffix .v,$(MODULES))
 
