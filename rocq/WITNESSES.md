@@ -8,4 +8,6 @@ Prepared for Anupam Das by ChatGPT.
 
 `discover` uses a worklist to find precisely the reachable part of a finitely bounded decoration graph. A covering set proves termination in Rocq. It is absent from the extracted search over reachable states.
 
-Run `make -C rocq witnesses` to check the definitions with Rocq and execute the extracted, proof-producing mixed-priority pinning example. The full cyclic-to-inductive theorem remains in progress. The [verification guide](DIRECT.md) records the obligations for the existing converter.
+`copy_solutions` uses the meet or join over each fibre of the projection to compare mixed hierarchies. It constructs the comparison trees by induction on the priority blocks. `discover_profile` and `profile_rows_closed` certify the state graph and the scoped equations. `coinduction_at_head` builds a finitary proof at a chosen greatest row using the dual par of the other conclusions as coinvariant. `port_tensor` and `port_with` assemble the local comparison with a specified principal component.
+
+Run `make -C rocq witnesses` to check the definitions with Rocq and execute the extracted proof-producing examples for pinning and copying. The full cyclic-to-inductive theorem remains in progress. The [verification guide](DIRECT.md) records the obligations for the existing converter.

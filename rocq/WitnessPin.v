@@ -182,6 +182,19 @@ Proof.
   intros rs C R. apply IHkeys; auto. apply fix_rows_closed; [now apply closed_values_env|exact R].
 Qed.
 
+Lemma fix_many_rows keys vals rs : fix_many keys vals rs =
+  map (fun r => if among (name r) keys then Row (name r) (rank r) (Constant (at_value vals (name r))) else r) rs.
+Proof.
+  revert rs; induction keys as [|k keys IH]; intro rs.
+  - cbn [fix_many among existsb]. symmetry; apply map_id.
+  - cbn [fix_many]. rewrite IH. unfold fix_rows; rewrite map_map. apply map_ext; intro r.
+    rewrite fix_row_name,fix_row_rank. unfold fix_row at 1.
+    cbn [among existsb]. rewrite (Nat.eqb_sym (name r) k).
+    fold (among (name r) keys).
+    destruct (k =? name r) eqn:E; [apply Nat.eqb_eq in E as ->|];
+      now destruct (among (name r) keys).
+Qed.
+
 Definition freeze_many_at keys vals rs env :
   closed_values vals -> NoDup (map name rs) -> Forall row_closed rs -> closed_values env ->
   Equivalence vals (valuation rs env) -> Equivalence vals (valuation (fix_many keys vals rs) env).

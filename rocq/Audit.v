@@ -91,7 +91,8 @@ Print Assumptions directed_complete_from_profile_bounds.
 Check certified_directed_convert.
 Print Assumptions certified_directed_convert.
 
-Require Import WitnessEquations WitnessPin WitnessBlocks WitnessFinite.
+Require Import WitnessEquations WitnessPin WitnessBlocks WitnessCopy WitnessFinite WitnessProfiles
+  WitnessCoinduction WitnessPorts.
 Check compare_solutions.
 Print Assumptions compare_solutions.
 Check freeze_many_solution.
@@ -100,3 +101,10 @@ Check simultaneous_bound.
 Print Assumptions simultaneous_bound.
 Check discover.
 Print Assumptions discover.
+Check copy_solutions.
+Print Assumptions copy_solutions.
+Check coinduction_at_head.
+Print Assumptions coinduction_at_head.
+Print Assumptions profile_rows_closed.
+Print Assumptions port_tensor.
+Print Assumptions port_with.
