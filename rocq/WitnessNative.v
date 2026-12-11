@@ -41,7 +41,7 @@ Proof.
         (Forall_nil _) eq_refl greatest_loop_cut_free greatest_loop_live Lift Birth)).
 Defined.
 
-Require Import WitnessCutFreeProgress.
+Require Import CutResource WitnessCutFreeProgress.
 
 Definition branching_loop_formula := FNu (FWith FOne (FVar 0)).
 Definition branching_loop_system :=
@@ -60,4 +60,16 @@ Definition mixed_loop_system :=
    Equation [FOne] (CFin ROne) []].
 
 Example mixed_loop_well_formed : local_check mixed_loop_system 0 = true.
+Proof. vm_compute; reflexivity. Qed.
+
+Definition cut_loop_system :=
+  [Equation [greatest_loop_formula] CNu [1];
+   Equation [greatest_loop_formula] (CFin (RCut 1 FBot)) [2;3];
+   Equation [FBot;greatest_loop_formula] (CFin RBot) [0];
+   Equation [FOne] (CFin ROne) []].
+
+Definition expanded_cut_loop :=
+  cut_resource_system cut_loop_system (fresh_generators cut_loop_system (cut_formulas cut_loop_system)).
+
+Example cut_loop_well_formed : local_check cut_loop_system 0 = true.
 Proof. vm_compute; reflexivity. Qed.

@@ -1,7 +1,7 @@
 From Coq Require Import Extraction ExtrOcamlBasic.
-Require Import Kernel Equations Edges DirectedConversion.
+Require Import Kernel Equations Edges DirectedConversion WitnessFullSimulation.
 Extraction Language OCaml.
 (* Keep unbounded Peano naturals. No mathematical operation is replaced
    by bounded machine arithmetic in the extracted proof engine. *)
 Extraction "generated/engine.ml" local_check equation_check progressingb
-  compile_accepted endsequent check.
+  convert_full_checked endsequent check.

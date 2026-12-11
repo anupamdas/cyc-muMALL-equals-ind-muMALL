@@ -147,7 +147,7 @@ function run() {
     worker.onmessage = event => {
       const result = event.data;
       if (result.status === "working") {
-        status(result.message || "Compiling the inductive derivation…");
+        status(result.message || "Constructing an inductive derivation…");
         return;
       }
       stop();

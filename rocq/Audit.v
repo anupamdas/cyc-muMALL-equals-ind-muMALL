@@ -189,3 +189,18 @@ Check expanded_entry_sequence.
 Print Assumptions expanded_entry_sequence.
 Check expand_local.
 Print Assumptions expand_local.
+
+Require Import WitnessCutStitch WitnessCutClassification WitnessMacroProgress WitnessCutTrace WitnessFullSimulation.
+Print Assumptions cut_resource_endsequent.
+Print Assumptions cut_expansion_locally_checked.
+Print Assumptions cut_expansion_cut_free.
+Print Assumptions macro_expansion_preserves_progress.
+Print Assumptions expand_refines.
+Check cut_normalization.
+Print Assumptions cut_normalization.
+Check translate_full_with_monitor.
+Print Assumptions translate_full_with_monitor.
+Check translate_manuscript_progress.
+Print Assumptions translate_manuscript_progress.
+Check convert_full_accepts.
+Print Assumptions convert_full_accepts.

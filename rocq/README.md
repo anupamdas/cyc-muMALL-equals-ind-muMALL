@@ -4,7 +4,7 @@ Prepared for Anupam Das by ChatGPT.
 
 The Rocq converter takes a finite system of cyclic μMALL proof equations and emits a finite tree of inductive inferences. The browser and command line run the automatically extracted program. The converter constructs coinvariants from the proof equations and checks the resulting tree against the requested endsequent.
 
-Rocq proves [output soundness and totality on finite regions with polynomial boundaries](DirectedConversion.v). The remaining general theorem is `directed_conversion_complete`. It says that every presentation accepted by `progressingb` gets a certificate from this particular program. The monitor correctness statement and the proof obligations needed to establish that theorem are documented in the [construction guide](DIRECT.md). The unconditional equivalence theorem is in the [Lean development](../VERIFICATION.md).
+Rocq proves the full simulation for progressing finite equation systems, including equations with cuts, from two explicit properties of the executable parity monitor. The [verification guide](WITNESSES.md) states the theorem, its monitor premises, and how to reproduce the extraction. The [Lean development](../VERIFICATION.md) also verifies the manuscript's regular-tree theorem.
 
 ## Entering a proof
 
@@ -39,9 +39,9 @@ make -C rocq check
 make -C rocq test
 ```
 
-The first command runs Rocq and `rocqchk`, including the declarations and assumption audits in [Audit.v](Audit.v). The second also rebuilds the browser bundle and runs the native and browser checks. Run `make -C rocq directed` to build and run the OCaml examples separately.
+The first command runs Rocq and `rocqchk`, including the declarations and assumption audits in [Audit.v](Audit.v). The second also rebuilds the browser bundle and runs the native and browser checks. Run `make -C rocq witnesses` to build and run the OCaml examples separately.
 
-Both extraction drivers generate OCaml from the checked Rocq definitions. The browser uses [Extract.v](Extract.v) and the generated [engine.ml](extracted/engine.ml). The native examples use [ExtractDirected.v](ExtractDirected.v) and [directed.ml](extracted/directed.ml). The JavaScript bundle and the OCaml JSON bridge handle transport and display. Their callers can check the output independently with [Kernel.check](Kernel.v).
+Both extraction drivers generate OCaml from the checked Rocq definitions. The browser uses [Extract.v](Extract.v) and the generated [engine.ml](extracted/engine.ml). The native examples use [ExtractWitnesses.v](ExtractWitnesses.v) and [witnesses.ml](extracted/witnesses.ml). The JavaScript bundle and the OCaml JSON bridge handle transport and display. Their callers can check the output independently with [Kernel.check](Kernel.v).
 
 ## Specification
 
@@ -66,7 +66,7 @@ A finitary output is a tree with an explicit rule and sequent at every node. At 
 | The executable monitor's marked Büchi state numbers stay within the finite set of states | `trace_buchi_bounded` | [ParityMonitor.v](ParityMonitor.v) |
 | The compiler's executable returning-region calculation agrees with reachability in the persistence theorem | `returning_agrees` | [ArenaReplay.v](ArenaReplay.v) |
 | Every returned proof is a checked derivation of the requested endsequent | `directed_convert_sound`, `manuscript_convert_sound` | [DirectedConversion.v](DirectedConversion.v) |
-| The public entry point returns a certificate on accepted finite regions with polynomial boundaries | `directed_convert_finite_context` | [DirectedConversion.v](DirectedConversion.v) |
-| The general totality statement for the public entry point | `directed_conversion_complete` | [DirectedConversion.v](DirectedConversion.v) |
+| The full simulation, including cuts, produces an inductive certificate under the two executable monitor premises | `translate_full_with_monitor` | [WitnessFullSimulation.v](WitnessFullSimulation.v) |
+| The extracted entry point returns a certificate exactly on progressing inputs | `convert_full_accepts` | [WitnessFullSimulation.v](WitnessFullSimulation.v) |
 
-The program first checks local rules and progress on ultimately periodic branches. It can replay finite regions directly and handle simple returns with a context coinvariant. Its general path expands cuts, solves marked equations, selects continuing roles in returning components, and constructs the finite coinduction premises. Both paths call the same independent proof checker. An accepted source may still encounter a compiler error or exhaust the available time or memory. The construction and its current mechanization boundary are specified in the [construction guide](DIRECT.md).
+The program first checks local rules and progressiveness on ultimately periodic branches. Simple inputs use direct replay with a context coinvariant. The general path expands cuts, solves marked equations, selects continuing roles in returning components, and constructs the coinduction premises. Both paths produce trees checked against the requested endsequent. The browser worker can be stopped during a long conversion. [Verification guide](WITNESSES.md)

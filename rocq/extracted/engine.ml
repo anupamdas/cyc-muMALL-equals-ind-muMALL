@@ -1,4 +1,7 @@
 
+type __ = Obj.t
+let __ = let rec f _ = Obj.repr f in Obj.repr f
+
 (** val implb : bool -> bool -> bool **)
 
 let implb b1 b2 =
@@ -91,6 +94,50 @@ let bool_dec b1 b2 =
 
 let eqb b1 b2 =
   if b1 then b2 else if b2 then false else true
+
+type ('a, 'b) arrow = 'a -> 'b
+
+type ('a, 'r) reflexive = 'a -> 'r
+
+(** val flip_Reflexive : ('a1, 'a2) reflexive -> ('a1, 'a2) reflexive **)
+
+let flip_Reflexive h =
+  h
+
+(** val arrow_Reflexive_obligation_1 : ('a1, 'a1) arrow **)
+
+let arrow_Reflexive_obligation_1 x =
+  x
+
+(** val arrow_Reflexive : (__, __) arrow **)
+
+let arrow_Reflexive =
+  arrow_Reflexive_obligation_1
+
+type ('a, 'r) proper = 'r
+
+type ('a, 'r) properProxy = 'r
+
+type ('a, 'b, 'r, 'x) respectful = 'a -> 'a -> 'r -> 'x
+
+(** val reflexive_eq_dom_reflexive :
+    ('a1, 'a2) reflexive -> ('a3 -> 'a1) -> 'a3 -> 'a3 -> 'a2 **)
+
+let reflexive_eq_dom_reflexive h x _ y =
+  h (x y)
+
+(** val reflexive_partial_app_morphism :
+    ('a1 -> 'a2) -> ('a1 -> 'a2, ('a1, 'a2, 'a3, 'a4) respectful) proper ->
+    'a1 -> ('a1, 'a3) properProxy -> ('a2, 'a4) proper **)
+
+let reflexive_partial_app_morphism _ h x h0 =
+  h x x h0
+
+(** val reflexive_proper :
+    ('a1, 'a2) reflexive -> 'a1 -> ('a1, 'a2) proper **)
+
+let reflexive_proper h =
+  h
 
 module Nat =
  struct
@@ -256,18 +303,17 @@ let rec nth_error l = function
            | [] -> None
            | _ :: l' -> nth_error l' n0)
 
-(** val remove : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> 'a1 list **)
-
-let rec remove eq_dec0 x = function
-| [] -> []
-| y :: tl ->
-  if eq_dec0 x y then remove eq_dec0 x tl else y :: (remove eq_dec0 x tl)
-
 (** val rev : 'a1 list -> 'a1 list **)
 
 let rec rev = function
 | [] -> []
 | x :: l' -> app (rev l') (x :: [])
+
+(** val concat : 'a1 list list -> 'a1 list **)
+
+let rec concat = function
+| [] -> []
+| x :: l0 -> app x (concat l0)
 
 (** val list_eq_dec : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> bool **)
 
@@ -286,13 +332,6 @@ let rec list_eq_dec eq_dec0 l l' =
 let rec flat_map f = function
 | [] -> []
 | x :: l0 -> app (f x) (flat_map f l0)
-
-(** val fold_left : ('a1 -> 'a2 -> 'a1) -> 'a2 list -> 'a1 -> 'a1 **)
-
-let rec fold_left f l a0 =
-  match l with
-  | [] -> a0
-  | b :: l0 -> fold_left f l0 (f a0 b)
 
 (** val fold_right : ('a2 -> 'a1 -> 'a1) -> 'a1 -> 'a2 list -> 'a1 **)
 
@@ -919,13 +958,19 @@ module FiniteReach =
   let fresh eqd k q =
     nodup eqd (filter (absent eqd k) q)
 
+  (** val fresh_batch :
+      ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> 'a1 list **)
+
+  let fresh_batch =
+    fresh
+
   (** val gather :
       ('a1 -> 'a1 -> bool) -> 'a1 list -> ('a1 -> 'a1 list) -> 'a1 list -> 'a1
       list -> 'a1 list **)
 
   let rec gather eqd seeds next k q =
-    let add0 = fresh eqd k q in
-    (match add0 with
+    let s = fresh_batch eqd k q in
+    (match s with
      | [] -> k
      | a :: l ->
        let batch = a :: l in
@@ -1105,10 +1150,10 @@ let endpoints_bounded n e =
 
 (** val progressb : nat -> pedge list -> nat -> bool **)
 
-let progressb vertices0 edges root0 =
+let progressb vertices edges root0 =
   (&&)
-    ((&&) (Nat.ltb root0 vertices0)
-      (forallb (endpoints_bounded vertices0) edges))
+    ((&&) (Nat.ltb root0 vertices)
+      (forallb (endpoints_bounded vertices) edges))
     (let paths = summaries edges in
      forallb (fun s ->
        if (&&) (Nat.eqb s.first s.last) (at_node paths root0 s.first)
@@ -2167,16 +2212,6 @@ let rec dual_expr = function
 | EPlus (b, c) -> EWith ((dual_expr b), (dual_expr c))
 | EWith (b, c) -> EPlus ((dual_expr b), (dual_expr c))
 
-(** val rename_expr : (nat -> nat) -> expr -> expr **)
-
-let rec rename_expr rho = function
-| Constant f -> Constant f
-| Reference k -> Reference (rho k)
-| EPar (b, c) -> EPar ((rename_expr rho b), (rename_expr rho c))
-| ETensor (b, c) -> ETensor ((rename_expr rho b), (rename_expr rho c))
-| EPlus (b, c) -> EPlus ((rename_expr rho b), (rename_expr rho c))
-| EWith (b, c) -> EWith ((rename_expr rho b), (rename_expr rho c))
-
 (** val eval_expr : expr -> formula table0 -> formula **)
 
 let eval_expr a env =
@@ -2197,10 +2232,10 @@ let even_rank r =
 
 (** val insert_row : row -> row list -> row list **)
 
-let rec insert_row r rows0 = match rows0 with
+let rec insert_row r rows = match rows with
 | [] -> r :: []
 | h :: rest ->
-  if Nat.leb r.rank h.rank then r :: rows0 else h :: (insert_row r rest)
+  if Nat.leb r.rank h.rank then r :: rows else h :: (insert_row r rest)
 
 (** val sort_rows : row list -> row list **)
 
@@ -2232,14 +2267,14 @@ let scalar greatest b =
 (** val outer_body :
     row -> row list -> nat list -> formula list -> formula **)
 
-let outer_body r rows0 params inner =
+let outer_body r rows params inner =
   plug O (rev inner)
-    (encode (app (rev (map (fun r0 -> r0.name) (r :: rows0))) params) r.rhs)
+    (encode (app (rev (map (fun r0 -> r0.name) (r :: rows))) params) r.rhs)
 
 (** val solve_open_context : row list -> nat list -> formula list **)
 
-let rec solve_open_context rows0 params =
-  match rows0 with
+let rec solve_open_context rows params =
+  match rows with
   | [] -> []
   | r :: rest ->
     let inner = solve_open_context rest (r.name :: params) in
@@ -2248,34 +2283,34 @@ let rec solve_open_context rows0 params =
 
 (** val solve_open : row list -> formula list **)
 
-let solve_open rows0 =
-  solve_open_context rows0 []
+let solve_open rows =
+  solve_open_context rows []
 
 (** val open_table : row list -> (nat * formula) list **)
 
-let open_table rows0 =
-  combine (map (fun r -> r.name) rows0) (solve_open rows0)
+let open_table rows =
+  combine (map (fun r -> r.name) rows) (solve_open rows)
 
 (** val solve : row list -> formula table0 -> formula table0 **)
 
-let solve rows0 env =
+let solve rows env =
   map (fun pat -> let (k, b) = pat in (k, (eval (at_value env) b)))
-    (open_table rows0)
+    (open_table rows)
 
 (** val valuation : row list -> formula table0 -> (nat * formula) list **)
 
-let valuation rows0 env =
-  app (solve rows0 env) env
+let valuation rows env =
+  app (solve rows env) env
 
 (** val heads : row list -> formula table0 -> row -> formula **)
 
-let heads rows0 env r =
-  eval_expr r.rhs (valuation rows0 env)
+let heads rows env r =
+  eval_expr r.rhs (valuation rows env)
 
 (** val value : row list -> formula table0 -> nat -> formula **)
 
-let value rows0 env k =
-  at_value (valuation rows0 env) k
+let value rows env k =
+  at_value (valuation rows env) k
 
 (** val infer_bound :
     row -> row list -> formula table0 -> formula -> tree -> tree **)
@@ -2299,9 +2334,9 @@ let infer_bound r rest env c p =
 
 (** val inferred : row -> row list -> formula table0 -> tree * tree **)
 
-let inferred r rows0 env =
-  let a = value rows0 env r.name in
-  let b = heads rows0 env r in
+let inferred r rows env =
+  let a = value rows env r.name in
+  let b = heads rows env r in
   if formula_eqb a b
   then ((identity_on a), (identity_on a))
   else unfold_pair a
@@ -2318,10 +2353,10 @@ let evidence s t proofs i =
     row list -> formula table0 -> formula table0 -> (nat -> tree) -> tree
     table0 **)
 
-let map_values rows0 s t p =
+let map_values rows s t p =
   map (fun pat ->
     let (i, f) = pat in (i, (map_ent f (at_value s) (at_value t) p)))
-    (open_table rows0)
+    (open_table rows)
 
 (** val compose_tables :
     nat list -> formula table0 -> formula table0 -> formula table0 -> tree
@@ -2382,370 +2417,17 @@ let rec block_bound greatest block inner env candidate prem =
                     else compose_tables (map (fun r0 -> r0.name) rs) all
                            midway source0 end_e inner_e)
 
-(** val among : nat -> nat list -> bool **)
-
-let among k ks =
-  existsb (Nat.eqb k) ks
-
-(** val without_keys : nat list -> row list -> row list **)
-
-let without_keys ks =
-  filter (fun r -> negb (among r.name ks))
-
-(** val without : nat -> row list -> row list **)
-
-let without k =
-  without_keys (k :: [])
-
-(** val values_of : nat list -> formula table0 -> (nat * formula) list **)
-
-let values_of ns vals =
-  map (fun i -> (i, (at_value vals i))) ns
-
-(** val pin_block :
-    bool -> row list -> formula table0 -> nat list -> tree table0 * tree
-    table0 **)
-
-let pin_block greatest rows0 env pins =
-  let a = valuation rows0 env in
-  let pinned = without_keys pins rows0 in
-  let pinned_env = app (values_of pins a) env in
-  let b = valuation pinned pinned_env in
-  let comparison0 = fun rs e r ->
-    if greatest then fst (inferred r rs e) else snd (inferred r rs e)
-  in
-  let near =
-    block_bound greatest pinned [] pinned_env a
-      (map (fun r -> (r.name, (comparison0 rows0 env r))) pinned)
-  in
-  let premise = fun r ->
-    if among r.name pins
-    then let c = at_value a r.name in
-         let x = eval_expr r.rhs a in
-         let y = eval_expr r.rhs b in
-         let w = comparison0 rows0 env r in
-         if greatest
-         then trans c x y w (expr_map r.rhs a b (evidence a b near))
-         else trans y x c (expr_map r.rhs b a (evidence b a near)) w
-    else comparison0 pinned pinned_env r
-  in
-  let far =
-    block_bound greatest rows0 [] env b
-      (map (fun r -> (r.name, (premise r))) rows0)
-  in
-  if greatest then (near, far) else (far, near)
-
-(** val pin_exact_many :
-    row list -> formula table0 -> nat list -> tree table0 * tree table0 **)
-
-let rec pin_exact_many rows0 env pins =
-  match rows0 with
-  | [] -> ([], [])
-  | r :: tail ->
-    let node = r.name in
-    let a_all = valuation rows0 env in
-    let a = at_value a_all node in
-    let new_env = app (values_of pins a_all) env in
-    let new_tail = without_keys pins tail in
-    let b_rows = without_keys pins rows0 in
-    let b_all = valuation b_rows new_env in
-    let b = at_value b_all node in
-    let ks = map (fun r0 -> r0.name) new_tail in
-    if forallb (fun j -> formula_eqb (at_value a_all j) (at_value b_all j))
-         (map (fun r0 -> r0.name) b_rows)
-    then let ids =
-           map (fun j -> (j, (identity_on (at_value a_all j))))
-             (map (fun r0 -> r0.name) b_rows)
-         in
-         (ids, ids)
-    else if among node pins
-         then pin_exact_many tail ((node, a) :: env)
-                (remove Nat.eq_dec node pins)
-         else let greatest = even_rank r in
-              if forallb (fun z -> eqb greatest (even_rank z)) tail
-              then pin_block greatest rows0 env pins
-              else let a_env = (node, a) :: env in
-                   let a_new_env = (node, a) :: new_env in
-                   let a_pin = valuation new_tail a_new_env in
-                   let (ax, xa) = pin_exact_many tail a_env pins in
-                   let fa = eval_expr r.rhs a_all in
-                   let ga = eval_expr r.rhs a_pin in
-                   let a_eq = inferred r rows0 env in
-                   let a_g =
-                     trans a fa ga (fst a_eq)
-                       (expr_map r.rhs a_all a_pin (evidence a_all a_pin ax))
-                   in
-                   let g_a =
-                     trans ga fa a
-                       (expr_map r.rhs a_pin a_all (evidence a_pin a_all xa))
-                       (snd a_eq)
-                   in
-                   let near =
-                     infer_bound r new_tail new_env a
-                       (if greatest then a_g else g_a)
-                   in
-                   let b_env = (node, b) :: env in
-                   let b_old = valuation tail b_env in
-                   let at_cb = (node, b) :: (app (values_of pins b_old) env)
-                   in
-                   let at_c = (node, b) :: new_env in
-                   let cb_pin = valuation new_tail at_cb in
-                   let (bx, xb) = pin_exact_many tail b_env pins in
-                   let cb_cmp =
-                     if greatest
-                     then map_values tail a_env b_env
-                            (evidence a_env b_env ((node, near) :: []))
-                     else map_values tail b_env a_env
-                            (evidence b_env a_env ((node, near) :: []))
-                   in
-                   let far =
-                     if greatest
-                     then let step =
-                            map_values new_tail at_c at_cb
-                              (evidence at_c at_cb cb_cmp)
-                          in
-                          let cp =
-                            compose_tables ks b_all cb_pin b_old step xb
-                          in
-                          let next =
-                            expr_map r.rhs b_all b_old
-                              (evidence b_all b_old (app cp cb_cmp))
-                          in
-                          let gb = eval_expr r.rhs b_all in
-                          let fb = eval_expr r.rhs b_old in
-                          infer_bound r tail env b
-                            (trans b gb fb (fst (inferred r b_rows new_env))
-                              next)
-                     else let step =
-                            map_values new_tail at_cb at_c
-                              (evidence at_cb at_c cb_cmp)
-                          in
-                          let cp =
-                            compose_tables ks b_old cb_pin b_all bx step
-                          in
-                          let next =
-                            expr_map r.rhs b_old b_all
-                              (evidence b_old b_all (app cp cb_cmp))
-                          in
-                          let gb = eval_expr r.rhs b_all in
-                          let fb = eval_expr r.rhs b_old in
-                          infer_bound r tail env b
-                            (trans fb gb b next
-                              (snd (inferred r b_rows new_env)))
-                   in
-                   let ab = if greatest then near else far in
-                   let ba = if greatest then far else near in
-                   let nb_env = (node, b) :: new_env in
-                   let m_ab =
-                     map_values new_tail a_new_env nb_env
-                       (evidence a_new_env nb_env ((node, ab) :: []))
-                   in
-                   let m_ba =
-                     map_values new_tail nb_env a_new_env
-                       (evidence nb_env a_new_env ((node, ba) :: []))
-                   in
-                   (((node,
-                   ab) :: (compose_tables ks a_all a_pin b_all ax m_ab)),
-                   ((node,
-                   ba) :: (compose_tables ks b_all a_pin a_all m_ba xa)))
-
 (** val lookup_row : row list -> nat -> row **)
 
-let lookup_row rows0 i =
-  match find (fun r -> Nat.eqb r.name i) rows0 with
+let lookup_row rows i =
+  match find (fun r -> Nat.eqb r.name i) rows with
   | Some r -> r
   | None -> { name = i; rank = O; rhs = (Constant FZero) }
-
-(** val block_of : nat -> row list -> row list **)
-
-let block_of p =
-  filter (fun r -> Nat.eqb r.rank p)
-
-(** val after_block : nat -> row list -> row list **)
-
-let after_block p =
-  filter (fun r -> negb (Nat.eqb r.rank p))
-
-(** val duplicate :
-    (nat -> nat) -> row list -> formula table0 -> formula table0 **)
-
-let duplicate pi rows0 values =
-  map (fun r -> (r.name, (at_value values (pi r.name)))) rows0
 
 (** val fibre : row list -> (nat -> nat) -> nat -> row list **)
 
 let fibre rs pi k =
   filter (fun r -> Nat.eqb (pi r.name) k) rs
-
-(** val index_of_row : nat -> row list -> nat **)
-
-let rec index_of_row x = function
-| [] -> O
-| r :: rest -> if Nat.eqb x r.name then O else S (index_of_row x rest)
-
-(** val copy_values :
-    nat -> row list -> row list -> (nat -> nat) -> formula table0 -> formula
-    table0 -> tree table0 * tree table0 **)
-
-let rec copy_values fuel original copied pi env env' =
-  match fuel with
-  | O -> ([], [])
-  | S n ->
-    (match original with
-     | [] -> ([], [])
-     | r :: _ ->
-       let p = r.rank in
-       let greatest = even_rank r in
-       let os = block_of p original in
-       let is = after_block p original in
-       let cs = block_of p copied in
-       let js = after_block p copied in
-       let va = valuation original env in
-       let vb = valuation copied env' in
-       let vba = duplicate pi cs va in
-       let va_all = app (duplicate pi copied va) env' in
-       if forallb (fun r0 ->
-            formula_eqb (at_value va_all r0.name) (at_value vb r0.name))
-            copied
-       then let t =
-              map (fun r0 -> (r0.name, (identity_on (at_value vb r0.name))))
-                copied
-            in
-            (t, t)
-       else let fib = fun k -> fibre cs pi k in
-            let vals = fun k -> map (fun z -> at_value vb z.name) (fib k) in
-            let reduced =
-              map (fun z -> (z.name,
-                (if greatest
-                 then join_list (vals z.name)
-                 else meet_list (vals z.name))))
-                os
-            in
-            let vreduced = duplicate pi cs reduced in
-            let nba = valuation js (app vba env') in
-            let nm = valuation is (app reduced env) in
-            let nbm = valuation js (app vreduced env') in
-            let (up_a, down_a) =
-              copy_values n is js pi (app va env) (app vba env')
-            in
-            let (up_m, down_m) =
-              copy_values n is js pi (app reduced env) (app vreduced env')
-            in
-            let lift_m = app (duplicate pi copied nm) env' in
-            let near =
-              block_bound greatest cs js env' vba
-                (map (fun z ->
-                  let k = pi z.name in
-                  let y = at_value va k in
-                  let rz = lookup_row original k in
-                  let ra = eval_expr rz.rhs va in
-                  let rb = eval_expr z.rhs nba in
-                  let ev = inferred rz original env in
-                  (z.name,
-                  (if greatest
-                   then trans y ra rb (fst ev)
-                          (expr_map z.rhs va_all nba
-                            (evidence va_all nba up_a))
-                   else trans rb ra y
-                          (expr_map z.rhs nba va_all
-                            (evidence nba va_all down_a))
-                          (snd ev))))
-                  cs)
-            in
-            let glb =
-              map (fun z ->
-                let key = z.name in
-                let k = pi key in
-                let i = index_of_row key (fib k) in
-                (key,
-                (if greatest
-                 then join_inj (vals k) i
-                 else meet_proj (vals k) i)))
-                cs
-            in
-            let vm_iso =
-              if greatest
-              then map_values js (app vb env') (app vreduced env')
-                     (evidence vb nbm glb)
-              else map_values js (app vreduced env') (app vb env')
-                     (evidence nbm vb glb)
-            in
-            let med =
-              block_bound greatest os is env reduced
-                (map (fun z ->
-                  let k = z.name in
-                  let b = eval_expr z.rhs nm in
-                  let each =
-                    map (fun q ->
-                      let j = q.name in
-                      let old = at_value vb j in
-                      let rb = eval_expr q.rhs vb in
-                      let rm = eval_expr q.rhs nbm in
-                      let ev = inferred q copied env' in
-                      if greatest
-                      then trans old rm b
-                             (trans old rb rm (fst ev)
-                               (expr_map q.rhs vb nbm
-                                 (evidence vb nbm (app glb vm_iso))))
-                             (expr_map q.rhs nbm lift_m
-                               (evidence nbm lift_m down_m))
-                      else trans b rm old
-                             (expr_map q.rhs lift_m nbm
-                               (evidence lift_m nbm up_m))
-                             (trans rm rb old
-                               (expr_map q.rhs nbm vb
-                                 (evidence nbm vb (app glb vm_iso)))
-                               (snd ev)))
-                      (fib k)
-                  in
-                  (k,
-                  (if greatest
-                   then join_from (vals k) b each
-                   else meet_into b (vals k) each)))
-                  os)
-            in
-            let far =
-              map (fun z ->
-                let j = z.name in
-                let k = pi j in
-                let a = at_value va k in
-                let b = at_value vb j in
-                let m = at_value reduced k in
-                (j,
-                (if greatest
-                 then trans b m a (at_proof glb j) (at_proof med k)
-                 else trans a m b (at_proof med k) (at_proof glb j))))
-                cs
-            in
-            if greatest
-            then let change_up =
-                   map_values js (app vba env') (app vb env')
-                     (evidence nba vb near)
-                 in
-                 let change_down =
-                   map_values js (app vb env') (app vba env')
-                     (evidence vb nba far)
-                 in
-                 ((app near
-                    (compose_tables (map (fun r0 -> r0.name) js) va_all nba vb
-                      up_a change_up)),
-                 (app far
-                   (compose_tables (map (fun r0 -> r0.name) js) vb nba va_all
-                     change_down down_a)))
-            else let change_up =
-                   map_values js (app vba env') (app vb env')
-                     (evidence nba vb far)
-                 in
-                 let change_down =
-                   map_values js (app vb env') (app vba env')
-                     (evidence vb nba near)
-                 in
-                 ((app far
-                    (compose_tables (map (fun r0 -> r0.name) js) va_all nba vb
-                      up_a change_up)),
-                 (app near
-                   (compose_tables (map (fun r0 -> r0.name) js) vb nba va_all
-                     change_down down_a))))
 
 type masking = (formula * formula) list
 
@@ -2871,54 +2553,11 @@ let decoration_dec a b =
   let { marking = marking1; state = state1 } = b in
   if marked_dec marking0 marking1 then monitor_dec state0 state1 else false
 
-(** val layer :
-    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> ('a1 list * 'a1 list) -> 'a1
-    list * 'a1 list **)
-
-let layer eqd next = function
-| (seen, queue) ->
-  let todo =
-    nodup eqd
-      (filter (fun x -> if in_dec eqd x seen then false else true)
-        (flat_map next queue))
-  in
-  ((app seen todo), todo)
-
-(** val layers :
-    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> ('a1 list * 'a1 list)
-    -> 'a1 list * 'a1 list **)
-
-let rec layers eqd next bits job =
-  match snd job with
-  | [] -> job
-  | _ :: _ ->
-    (match bits with
-     | O -> layer eqd next job
-     | S n -> layers eqd next n (layers eqd next n job))
-
-(** val explore :
-    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> 'a1 -> 'a1 list **)
-
-let explore eqd next bits start =
-  fst (layers eqd next bits ((start :: []), (start :: [])))
-
 (** val position : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> nat **)
 
 let rec position eqd x = function
 | [] -> O
 | y :: ys -> if eqd x y then O else S (position eqd x ys)
-
-(** val monitor_bits : nat -> nat **)
-
-let monitor_bits n =
-  let k = S n in
-  add (add (mul (mul (S (S (S (S O)))) k) k) (mul (S (S (S (S O)))) k)) (S (S
-    (S (S O))))
-
-(** val profile_bits : equation list -> buchi -> nat **)
-
-let profile_bits g n =
-  add (add (length g) (max_width g)) (monitor_bits n.state_count)
 
 (** val rhs_for :
     equation list -> masking -> marked -> (nat -> expr) -> expr **)
@@ -2959,77 +2598,6 @@ let rhs_for g b s child =
            | None -> child O))
   else Constant FBot
 
-type profile = { states : decoration list; transitions : nat list table0;
-                 rows : row list; solution : formula table0 }
-
-(** val get_dec : profile -> nat -> decoration **)
-
-let get_dec p i =
-  nth i p.states { marking = { site = O; slots = [] }; state = (FixedMonitor
-    false) }
-
-(** val mark_at : profile -> nat -> marked **)
-
-let mark_at p i =
-  (get_dec p i).marking
-
-(** val next_at : profile -> nat -> nat -> nat **)
-
-let next_at p i k =
-  nth k (get [] p.transitions i) O
-
-(** val profile_value : profile -> nat -> formula **)
-
-let profile_value p =
-  at_value p.solution
-
-(** val profile_rank : profile -> nat -> nat **)
-
-let profile_rank p i =
-  colour (get_dec p i).state
-
-(** val make_profile :
-    equation list -> masking -> bool option -> marked -> profile **)
-
-let make_profile g b constant s =
-  let n = trace_buchi g (keys b) s.slots in
-  let seed =
-    match constant with
-    | Some b0 -> FixedMonitor b0
-    | None -> initial n
-  in
-  let next = fun d p ->
-    let m = propagate g b d.marking p in
-    { marking = m; state =
-    (if nonempty m
-     then piterman_step n { letter_node = d.marking.site; letter_port = p }
-            d.state
-     else FixedMonitor false) }
-  in
-  let ports0 = fun d ->
-    if nonempty d.marking then ports_at g d.marking else []
-  in
-  let ds =
-    explore decoration_dec (fun d -> map (next d) (ports0 d))
-      (profile_bits g n) { marking = s; state = seed }
-  in
-  let ids = seq O (length ds) in
-  let idx = fun d -> position decoration_dec d ds in
-  let ns =
-    combine ids (map (fun d -> map (fun p -> idx (next d p)) (ports0 d)) ds)
-  in
-  let rs =
-    sort_rows
-      (map (fun pat ->
-        let (i, d) = pat in
-        { name = i; rank = (colour d.state); rhs =
-        (rhs_for g b d.marking (fun k ->
-          let x = next d k in
-          if nonempty x.marking then Reference (idx x) else Constant FBot)) })
-        (combine ids ds))
-  in
-  { states = ds; transitions = ns; rows = rs; solution = (solve rs []) }
-
 (** val insert_binder : formula -> formula list -> formula list **)
 
 let rec insert_binder a bs = match bs with
@@ -3063,32 +2631,6 @@ let body_sites g a =
 let one_slot i =
   { site = i; slots = (O :: []) }
 
-(** val parity_policy :
-    equation list -> nat -> masking -> marked -> bool option **)
-
-let parity_policy g root0 b s =
-  let unfolded0 = binder_order g in
-  let no_greatest =
-    forallb (fun a ->
-      match a with
-      | FNu _ -> existsb (formula_eqb a) (keys b)
-      | _ -> true) unfolded0
-  in
-  (match b with
-   | [] ->
-     (match unfolded0 with
-      | [] -> if no_greatest then Some false else None
-      | _ :: _ ->
-        if marked_dec s (whole g root0)
-        then Some true
-        else if no_greatest then Some false else None)
-   | _ :: _ -> if no_greatest then Some false else None)
-
-(** val profile_at : equation list -> nat -> masking -> marked -> profile **)
-
-let profile_at g root0 b s =
-  make_profile g b (parity_policy g root0 b s) s
-
 type port = { source : nat; index : nat; target : nat }
 
 (** val member : nat -> nat list -> bool **)
@@ -3101,6 +2643,21 @@ let member x xs =
 let following es xs v =
   map (fun p -> p.target)
     (filter (fun e -> (&&) (Nat.eqb e.source v) (member e.target xs)) es)
+
+(** val reaches : port list -> nat list -> nat -> nat -> bool **)
+
+let reaches es xs v w =
+  member w (FiniteReach.closure Nat.eq_dec (v :: []) (following es xs))
+
+(** val downstream : port list -> nat list -> nat -> nat list **)
+
+let downstream es xs v =
+  filter (reaches es xs v) xs
+
+(** val return_region : port list -> nat list -> nat -> nat list **)
+
+let return_region es xs v =
+  filter (fun w -> (&&) (reaches es xs v w) (reaches es xs w v)) xs
 
 (** val has_internal : port list -> nat list -> bool **)
 
@@ -3139,516 +2696,145 @@ let candidates a xs =
 let pick a xs =
   find (winner_test a xs) (candidates a xs)
 
-type frame = { hierarchies : row list table0; fixed_values : formula table0;
-               current_values : formula table0; stopped : tree table0;
-               return_to_entry : (nat -> tree) }
+type equation_algebra = { active : (__ -> nat list);
+                          exact_pin : (__ -> nat list -> __);
+                          to_exact : (__ -> nat list -> __ -> nat -> __ -> __);
+                          from_exact : (__ -> nat list -> __ -> nat -> __ ->
+                                       __);
+                          local_rule : (__ -> nat -> __ -> (port -> __ -> __
+                                       -> __) -> __);
+                          unfold_solution : (__ -> nat -> __ -> __ -> __);
+                          coinvariant_pin : (__ -> nat -> nat -> __);
+                          coin_identity : (__ -> nat -> nat -> __ -> __);
+                          coin_boundary : (__ -> nat -> nat -> nat -> __ -> __
+                                          -> __ -> __);
+                          coin_coinduction : (__ -> nat -> nat -> __ -> __ ->
+                                             __) }
 
-(** val frame_solution :
-    row list table0 -> formula table0 -> (nat * formula) list **)
+type pins = __
 
-let frame_solution hs constants =
-  app (flat_map (fun pat -> let (_, rs) = pat in solve rs constants) hs)
-    constants
+type goal = __
 
-(** val initial_frame : row list table0 -> frame **)
+type rhs0 = __
 
-let initial_frame hs =
-  let v = frame_solution hs [] in
-  { hierarchies = hs; fixed_values = []; current_values = v; stopped = [];
-  return_to_entry = (fun i -> identity_on (at_value v i)) }
+(** val to_exact :
+    arena -> equation_algebra -> pins -> nat list -> nat -> goal -> goal **)
 
-type change = { changed : frame; down : (nat -> tree); up : (nat -> tree) }
+let to_exact _ e p xs v x =
+  e.to_exact p xs __ v x
 
-(** val same : frame -> change **)
+(** val from_exact :
+    arena -> equation_algebra -> pins -> nat list -> nat -> goal -> goal **)
 
-let same p =
-  let id = fun i -> identity_on (at_value p.current_values i) in
-  { changed = p; down = id; up = id }
+let from_exact _ e p xs v x =
+  e.from_exact p xs __ v x
 
-(** val new_vertices : port list -> nat list -> nat list -> nat list **)
+(** val local_rule :
+    arena -> equation_algebra -> pins -> nat -> (port -> __ -> __ -> goal) ->
+    rhs0 **)
 
-let new_vertices es live reached =
-  FiniteReach.fresh Nat.eq_dec reached (flat_map (following es live) reached)
+let local_rule _ e p v x =
+  e.local_rule p v __ x
 
-(** val reachable_set :
-    nat -> port list -> nat list -> nat list -> nat list **)
+(** val unfold_solution :
+    arena -> equation_algebra -> pins -> nat -> rhs0 -> goal **)
 
-let rec reachable_set fuel es live reached =
-  match fuel with
-  | O -> reached
-  | S n ->
-    (match new_vertices es live reached with
-     | [] -> reached
-     | x :: xs -> reachable_set n es live (app (x :: xs) reached))
+let unfold_solution _ e p v x =
+  e.unfold_solution p v __ x
 
-(** val reach_from : port list -> nat list -> nat -> nat list **)
+(** val coin_identity :
+    arena -> equation_algebra -> pins -> nat -> nat -> goal **)
 
-let reach_from es live v =
-  reachable_set (length live) es live (v :: [])
+let coin_identity _ e p z r =
+  e.coin_identity p z r __
 
-(** val returning : port list -> nat list -> nat -> nat list **)
+(** val coin_boundary :
+    arena -> equation_algebra -> pins -> nat -> nat -> nat -> goal -> goal **)
 
-let returning es live v =
-  filter (fun w ->
-    (&&) (member w (reach_from es live v)) (member v (reach_from es live w)))
-    live
+let coin_boundary _ e p z r v x =
+  e.coin_boundary p z r v __ __ x
 
-(** val slots_at :
-    (nat -> nat list) -> (nat -> nat -> nat) -> nat -> nat list **)
+(** val coin_coinduction :
+    arena -> equation_algebra -> pins -> nat -> nat -> rhs0 -> goal **)
 
-let slots_at dimensions coordinate v =
-  map (coordinate v) (dimensions v)
+let coin_coinduction _ e p z r x =
+  e.coin_coinduction p z r __ x
 
-(** val sequent_at :
-    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat -> formula list **)
-
-let sequent_at dimensions coordinate p v =
-  map (at_value p.current_values) (slots_at dimensions coordinate v)
-
-(** val by_role : frame -> nat -> row list **)
-
-let by_role p r =
-  get [] p.hierarchies r
-
-(** val row_at : (nat -> nat -> nat) -> frame -> nat -> nat -> row **)
-
-let row_at coordinate p v r =
-  lookup_row (by_role p r) (coordinate v r)
-
-(** val output : arena -> nat -> port list **)
-
-let output a v =
-  filter (fun e -> Nat.eqb e.source v) a.ports
-
-(** val cast :
-    (nat -> nat list) -> (nat -> nat -> nat) -> nat -> frame -> frame -> (nat
-    -> tree) -> tree -> tree **)
-
-let cast dimensions coordinate v before after cmp proof =
-  let old = before.current_values in
-  let new0 = after.current_values in
-  reorder (sequent_at dimensions coordinate after v)
-    (fold_left (fun t i ->
-      if formula_eqb (at_value old i) (at_value new0 i)
-      then t
-      else rewrite_context (at_value old i) (at_value new0 i) t (cmp i))
-      (slots_at dimensions coordinate v) proof)
-
-(** val pin_vertices :
-    (nat -> nat list) -> (nat -> nat -> nat) -> nat list -> frame ->
-    ((nat * nat) * formula) option -> (nat -> tree) -> change **)
-
-let pin_vertices dimensions coordinate vertices0 p vary boundary =
-  let old = p.current_values in
-  let frozen = flat_map (slots_at dimensions coordinate) vertices0 in
-  let h = fun key ->
-    match vary with
-    | Some p0 ->
-      let (p1, c) = p0 in
-      let (v, r) = p1 in
-      if Nat.eqb key (coordinate v r) then c else at_value old key
-    | None -> at_value old key
-  in
-  let env = app (map (fun key -> (key, (h key))) frozen) p.fixed_values in
-  let hs =
-    map (fun pat -> let (r, rs) = pat in (r, (without_keys frozen rs)))
-      p.hierarchies
-  in
-  let new0 = frame_solution hs env in
-  let proofs = fun i ->
-    match find (fun pat ->
-            let (_, rs) = pat in existsb (fun z -> Nat.eqb z.name i) rs) hs with
-    | Some p0 ->
-      let (r, _) = p0 in
-      let rs = by_role p r in
-      let pins =
-        map (fun r0 -> r0.name) (filter (fun z -> among z.name frozen) rs)
-      in
-      (match vary with
-       | Some p1 ->
-         let (p2, _) = p1 in
-         let (_, chosen) = p2 in
-         if Nat.eqb r chosen
-         then ([], [])
-         else pin_exact_many rs p.fixed_values pins
-       | None -> pin_exact_many rs p.fixed_values pins)
-    | None -> ([], [])
-  in
-  let forward = fun i ->
-    if formula_eqb (at_value old i) (at_value new0 i)
-    then identity_on (at_value old i)
-    else at_proof (fst (proofs i)) i
-  in
-  let backward = fun i ->
-    if formula_eqb (at_value old i) (at_value new0 i)
-    then identity_on (at_value new0 i)
-    else at_proof (snd (proofs i)) i
-  in
-  let q = { hierarchies = hs; fixed_values = env; current_values = new0;
-    stopped = (app (map (fun j -> (j, (boundary j))) vertices0) p.stopped);
-    return_to_entry = (fun i ->
-    let b = at_value old i in
-    if formula_eqb (at_value new0 i) b
-    then p.return_to_entry i
-    else cut_on b (backward i) (p.return_to_entry i)) }
-  in
-  { changed = q; down = backward; up = forward }
-
-(** val pin_vertex :
-    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat ->
-    (nat * formula) option -> tree -> change **)
-
-let pin_vertex dimensions coordinate p v varied at_stop =
-  pin_vertices dimensions coordinate (v :: []) p
-    (option_map (fun pat -> let (r, c) = pat in ((v, r), c)) varied) (fun _ ->
-    at_stop)
-
-(** val move_first : (nat -> nat -> nat) -> frame -> nat -> nat -> change **)
-
-let move_first coordinate p v r =
-  let rs = by_role p r in
-  let z = row_at coordinate p v r in
-  let ordered =
-    app (filter (fun x -> Nat.ltb x.rank z.rank) rs)
-      (z :: (filter (fun x ->
-              (&&) (negb (Nat.ltb x.rank z.rank))
-                (negb (Nat.eqb x.name z.name)))
-              rs))
-  in
-  if Nat.eqb (index_of_row z.name rs) (index_of_row z.name ordered)
-  then same p
-  else let hs = (r,
-         ordered) :: (filter (fun pat ->
-                       let (i, _) = pat in negb (Nat.eqb i r)) p.hierarchies)
-       in
-       let old = p.current_values in
-       let new0 = frame_solution hs p.fixed_values in
-       let compare0 = fun _ ->
-         copy_values (length rs) rs ordered (fun i -> i) p.fixed_values
-           p.fixed_values
-       in
-       let ab' = fun i ->
-         if formula_eqb (at_value old i) (at_value new0 i)
-         then identity_on (at_value old i)
-         else at_proof (fst (compare0 ())) i
-       in
-       let ba' = fun i ->
-         if formula_eqb (at_value old i) (at_value new0 i)
-         then identity_on (at_value new0 i)
-         else at_proof (snd (compare0 ())) i
-       in
-       { changed = { hierarchies = hs; fixed_values = p.fixed_values;
-       current_values = new0; stopped = p.stopped; return_to_entry = (fun i ->
-       if formula_eqb (at_value old i) (at_value new0 i)
-       then p.return_to_entry i
-       else cut_on (at_value old i) (ba' i) (p.return_to_entry i)) }; down =
-       ba'; up = ab' }
-
-(** val replay_local :
-    (nat -> formula table0 -> (nat -> tree) -> (nat -> tree) -> tree) -> frame
-    -> nat -> tree table0 -> tree **)
-
-let replay_local local p v ps =
-  let back = fun i -> p.return_to_entry i in
-  local v p.current_values back (at_proof ps)
-
-(** val fold_rows :
-    (nat -> nat list) -> (nat -> nat -> nat) -> frame -> frame -> nat -> (nat
-    -> bool) -> (nat -> tree) -> tree -> tree **)
-
-let fold_rows dimensions coordinate old varied v leave comparison0 t =
-  let before = old.current_values in
-  let after = varied.current_values in
-  fold_left (fun proof role0 ->
-    let r = row_at coordinate old v role0 in
-    let x = eval_expr r.rhs after in
-    let y = eval_expr r.rhs before in
-    let z = at_value before r.name in
-    if formula_eqb x z
-    then proof
-    else let step =
-           trans x y z (expr_map r.rhs after before comparison0)
-             (snd (inferred r (by_role old role0) old.fixed_values))
-         in
-         rewrite_context x z proof step)
-    (filter (fun role0 -> negb (leave role0)) (dimensions v)) t
-
-(** val premise_proofs :
-    arena -> (nat -> tree) -> nat -> (nat * tree) list **)
-
-let premise_proofs a prove v =
-  map (fun e -> (e.index, (prove e.target))) (output a v)
+type boundary = port -> __ -> __ -> __ -> goal
 
 (** val build :
-    arena -> (nat -> nat list) -> (nat -> nat -> nat) -> (nat -> formula
-    table0 -> (nat -> tree) -> (nat -> tree) -> tree) -> nat -> frame -> nat
-    list -> nat -> tree **)
+    arena -> equation_algebra -> nat -> pins -> nat -> boundary -> goal **)
 
-let rec build a dimensions coordinate local fuel p live t =
-  if member t live
-  then (match fuel with
-        | O -> bad_tree
-        | S n ->
-          let region = returning a.ports live t in
-          let outside = filter (fun v -> negb (member v region)) live in
-          let exits =
-            nodup Nat.eq_dec
-              (map (fun p0 -> p0.target)
-                (filter (fun e ->
-                  (&&) (member e.source region) (member e.target outside))
-                  a.ports))
-          in
-          let solved =
-            map (fun v -> (v,
-              (build a dimensions coordinate local n p live v))) exits
-          in
-          let restriction =
-            pin_vertices dimensions coordinate outside p None
-              (at_proof solved)
-          in
-          let inside = restriction.changed in
-          let result =
-            if has_internal a.ports region
-            then (match pick a region with
-                  | Some p0 ->
-                    let (z, r) = p0 in
-                    let order0 = move_first coordinate inside z r in
-                    let ordered = order0.changed in
-                    let zs =
-                      filter (fun q -> negb (Nat.eqb q r)) (dimensions z)
-                    in
-                    let g =
-                      map (fun q ->
-                        at_value ordered.current_values (coordinate z q)) zs
-                    in
-                    let c = dual (par_list g) in
-                    let smaller = drop z region in
-                    let temporary =
-                      pin_vertex dimensions coordinate ordered z (Some (r, c))
-                        (par_identity g)
-                    in
-                    let pin = temporary.changed in
-                    let ps =
-                      premise_proofs a
-                        (build a dimensions coordinate local n pin smaller) z
-                    in
-                    let body =
-                      fold_rows dimensions coordinate ordered pin z
-                        (Nat.eqb r) temporary.down
-                        (replay_local local pin z ps)
-                    in
-                    let actual =
-                      at_value ordered.current_values (coordinate z r)
-                    in
-                    let row0 = row_at coordinate ordered z r in
-                    let head =
-                      infer_bound row0 (without row0.name (by_role ordered r))
-                        ordered.fixed_values c (pack g body)
-                    in
-                    let q =
-                      reorder (sequent_at dimensions coordinate ordered z)
-                        (unpack g (reorder ((dual c) :: (actual :: [])) head))
-                    in
-                    if Nat.eqb z t
-                    then cast dimensions coordinate t ordered inside
-                           order0.down q
-                    else let fix_stop =
-                           pin_vertex dimensions coordinate ordered z None q
-                         in
-                         cast dimensions coordinate t ordered inside
-                           order0.down
-                           (cast dimensions coordinate t fix_stop.changed
-                             ordered fix_stop.down
-                             (build a dimensions coordinate local n
-                               fix_stop.changed smaller t))
-                  | None -> bad_tree)
-            else let ps =
-                   premise_proofs a (fun j -> at_proof inside.stopped j) t
-                 in
-                 reorder (sequent_at dimensions coordinate inside t)
-                   (fold_rows dimensions coordinate inside inside t (fun _ ->
-                     false) (fun i ->
-                     identity_on (at_value inside.current_values i))
-                     (replay_local local inside t ps))
-          in
-          cast dimensions coordinate t inside p restriction.down result)
-  else reorder (sequent_at dimensions coordinate p t) (at_proof p.stopped t)
+let rec build a alg n p t edges =
+  match n with
+  | O -> assert false (* absurd case *)
+  | S n0 ->
+    let es = a.ports in
+    let xs = alg.active p in
+    let region = return_region es xs t in
+    let q = alg.exact_pin p region in
+    let q_edges = fun e ->
+      to_exact a alg p region e.target
+        (let s = in_dec Nat.eq_dec e.target xs in
+         if s
+         then let down = downstream es xs e.target in
+              let exit_state = alg.exact_pin p down in
+              from_exact a alg p down e.target
+                (build a alg n0 exit_state e.target (fun f _ _ _ ->
+                  to_exact a alg p down f.target (edges f __ __ __)))
+         else edges e __ __ __)
+    in
+    from_exact a alg p region t
+      (let b = has_internal es region in
+       if b
+       then let o = pick a region in
+            (match o with
+             | Some p0 ->
+               let (n1, n2) = p0 in
+               let u = alg.coinvariant_pin q n1 n2 in
+               let rest = drop n1 region in
+               let u_edges = fun e ->
+                 let s = Nat.eq_dec e.target n1 in
+                 if s
+                 then coin_identity a alg q n1 n2
+                 else coin_boundary a alg q n1 n2 e.target (q_edges e)
+               in
+               let z_coinduction =
+                 coin_coinduction a alg q n1 n2
+                   (local_rule a alg u n1 (fun e _ _ ->
+                     let s = in_dec Nat.eq_dec e.target rest in
+                     if s
+                     then build a alg n0 u e.target (fun e0 _ _ _ ->
+                            u_edges e0)
+                     else let s0 = Nat.eq_dec e.target n1 in
+                          if s0
+                          then coin_identity a alg q n1 n2
+                          else coin_boundary a alg q n1 n2 e.target
+                                 (q_edges e)))
+               in
+               let s = Nat.eq_dec t n1 in
+               if s
+               then z_coinduction
+               else from_exact a alg q rest t
+                      (build a alg n0 (alg.exact_pin q rest) t (fun e _ _ _ ->
+                        to_exact a alg q rest e.target
+                          (let s0 = Nat.eq_dec e.target n1 in
+                           if s0 then z_coinduction else q_edges e)))
+             | None -> assert false (* absurd case *))
+       else unfold_solution a alg q t
+              (local_rule a alg q t (fun e _ _ -> q_edges e)))
 
-type group = { role : nat; origin_profile : nat; profile_state : nat }
+(** val compile :
+    arena -> equation_algebra -> pins -> nat -> boundary -> goal **)
 
-(** val group_dec : group -> group -> bool **)
-
-let group_dec a b =
-  let { role = role0; origin_profile = origin_profile0; profile_state =
-    profile_state0 } = a
-  in
-  let { role = role1; origin_profile = origin_profile1; profile_state =
-    profile_state1 } = b
-  in
-  if Nat.eq_dec role0 role1
-  then if Nat.eq_dec origin_profile0 origin_profile1
-       then Nat.eq_dec profile_state0 profile_state1
-       else false
-  else false
-
-type vertex = { negative : nat; positive : group list }
-
-(** val vertex_dec : vertex -> vertex -> bool **)
-
-let vertex_dec a b =
-  let { negative = negative0; positive = positive0 } = a in
-  let { negative = negative1; positive = positive1 } = b in
-  if Nat.eq_dec negative0 negative1
-  then list_eq_dec group_dec positive0 positive1
-  else false
-
-type transfer_input = { graph : system; prior : masking;
-                        next_binder : formula; assignment : formula;
-                        plus_profile : profile; minus_profile : profile;
-                        body_profiles : profile table0 }
+let compile a alg p t edges =
+  build a alg (length (alg.active p)) p t edges
 
 (** val is_greatest : formula -> bool **)
 
 let is_greatest = function
 | FNu _ -> true
 | _ -> false
-
-(** val extended : transfer_input -> (formula * formula) list **)
-
-let extended x =
-  (x.next_binder, x.assignment) :: x.prior
-
-(** val by_track : transfer_input -> nat -> profile **)
-
-let by_track x =
-  get x.plus_profile ((O, x.plus_profile) :: x.body_profiles)
-
-(** val uses_prior : transfer_input -> group -> bool **)
-
-let uses_prior x g =
-  (&&) (is_greatest x.next_binder) (negb (Nat.eqb g.origin_profile O))
-
-(** val group_mask : transfer_input -> group -> masking **)
-
-let group_mask x g =
-  if uses_prior x g then x.prior else extended x
-
-(** val group_mark : transfer_input -> group -> marked **)
-
-let group_mark x g =
-  mark_at (by_track x g.origin_profile) g.profile_state
-
-(** val neg_mark : transfer_input -> vertex -> marked **)
-
-let neg_mark x v =
-  mark_at x.minus_profile v.negative
-
-(** val group_for : vertex -> nat -> group option **)
-
-let group_for v r =
-  find (fun g -> Nat.eqb g.role r) v.positive
-
-(** val owner_group : transfer_input -> vertex -> group option **)
-
-let owner_group x v =
-  find (fun g -> owns (group_mark x g)) v.positive
-
-(** val extend_pos : transfer_input -> nat -> group -> group list **)
-
-let extend_pos x p g =
-  let profile0 = by_track x g.origin_profile in
-  let i = next_at profile0 g.profile_state p in
-  if nonempty (mark_at profile0 i)
-  then { role = g.role; origin_profile = g.origin_profile; profile_state =
-         i } :: []
-  else []
-
-(** val fresh_colour : transfer_input -> group list -> nat **)
-
-let fresh_colour x gs =
-  match find (fun r -> negb (existsb (fun g -> Nat.eqb g.role r) gs))
-          (seq (S O) (max_width x.graph)) with
-  | Some r -> r
-  | None -> S (max_width x.graph)
-
-(** val put_group : group -> group list -> group list **)
-
-let rec put_group g gs = match gs with
-| [] -> g :: []
-| j :: tail ->
-  if Nat.ltb g.role j.role then g :: gs else j :: (put_group g tail)
-
-(** val fresh_owner : transfer_input -> vertex -> nat option **)
-
-let fresh_owner x v =
-  let e = equation_at x.graph (neg_mark x v).site in
-  (match unfolded e with
-   | Some a ->
-     (match owner_group x v with
-      | Some g ->
-        if (&&) (formula_eqb a x.next_binder) (negb (uses_prior x g))
-        then Some g.role
-        else None
-      | None -> None)
-   | None -> None)
-
-(** val successor :
-    transfer_input -> vertex -> nat -> vertex * (nat * nat) option **)
-
-let successor x v p =
-  let j = next_at x.minus_profile v.negative p in
-  let q = flat_map (extend_pos x p) v.positive in
-  (match fresh_owner x v with
-   | Some r ->
-     let i = (mark_at x.minus_profile j).site in
-     let k = fresh_colour x q in
-     ({ negative = j; positive =
-     (put_group { role = k; origin_profile = (S i); profile_state = O } q) },
-     (Some (r, k)))
-   | None -> ({ negative = j; positive = q }, None))
-
-(** val outgoing : transfer_input -> vertex -> nat list **)
-
-let outgoing x v =
-  let s = neg_mark x v in if nonempty s then ports_at x.graph s else []
-
-(** val vertex_bits : transfer_input -> nat **)
-
-let vertex_bits x =
-  let pos =
-    add (length x.plus_profile.states)
-      (fold_right (fun pat n -> let (_, p) = pat in add (length p.states) n) O
-        x.body_profiles)
-  in
-  add (add (S (S (S (S O)))) (length x.minus_profile.states))
-    (mul (S (max_width x.graph)) (S pos))
-
-(** val vertices : transfer_input -> vertex list **)
-
-let vertices x =
-  explore vertex_dec (fun v ->
-    map (fun p -> fst (successor x v p)) (outgoing x v)) (vertex_bits x)
-    { negative = O; positive = ({ role = (S O); origin_profile = O;
-    profile_state = O } :: []) }
-
-(** val dims : vertex -> nat list **)
-
-let dims v =
-  O :: (map (fun g -> g.role) v.positive)
-
-(** val rank_at : transfer_input -> vertex -> nat -> nat **)
-
-let rank_at x v r =
-  match group_for v r with
-  | Some g -> profile_rank (by_track x g.origin_profile) g.profile_state
-  | None -> S (profile_rank x.minus_profile v.negative)
-
-(** val prior_choice : transfer_input -> vertex -> nat -> masking * marked **)
-
-let prior_choice x v r =
-  match group_for v r with
-  | Some g -> ((group_mask x g), (group_mark x g))
-  | None -> (x.prior, (neg_mark x v))
 
 (** val compare_slots : (formula * tree) list -> formula list **)
 
@@ -3666,370 +2852,6 @@ let rec pair_slots = function
    | _ :: _ ->
      intro_tensor (dual a) (dual (par_list (compare_slots rest))) p
        (pair_slots rest))
-
-(** val transfer_leaf : transfer_input -> vertex -> tree -> tree **)
-
-let transfer_leaf x v lift =
-  let g = x.graph in
-  let s = neg_mark x v in
-  let b = x.prior in
-  let a = mask b x.next_binder in
-  let proved = fun i ->
-    let f = nth i (source_seq g s) FZero in
-    let a0 = mask b f in
-    (a0,
-    (match find (fun g0 -> has_nat i (group_mark x g0).slots) v.positive with
-     | Some g0 ->
-       if uses_prior x g0
-       then identity_on a0
-       else map_inst (mask_variable b x.next_binder O f) a x.assignment lift
-     | None -> bad_tree))
-  in
-  fold_left (fun p g0 ->
-    pack (raw_slots g (group_mask x g0) (group_mark x g0)) p) v.positive
-    (pair_slots (map proved s.slots))
-
-(** val through :
-    transfer_input -> vertex list -> nat -> nat -> vertex * (nat * nat) option **)
-
-let through x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  (fun i p -> successor x (vertex_at i) p)
-
-(** val edge_to : transfer_input -> vertex list -> nat -> nat -> nat **)
-
-let edge_to x vs =
-  let number = fun v -> position vertex_dec v vs in
-  (fun i p -> number (fst (through x vs i p)))
-
-(** val birth_at :
-    transfer_input -> vertex list -> nat -> nat -> (nat * nat) option **)
-
-let birth_at x vs i p =
-  snd (through x vs i p)
-
-(** val continuing :
-    transfer_input -> vertex list -> nat -> nat -> nat -> bool **)
-
-let continuing x vs i p r =
-  let v = fst (through x vs i p) in
-  if Nat.eqb r O
-  then nonempty (neg_mark x v)
-  else (match birth_at x vs i p with
-        | Some p0 ->
-          let (_, k) = p0 in
-          (match group_for v r with
-           | Some _ -> negb (Nat.eqb r k)
-           | None -> false)
-        | None -> (match group_for v r with
-                   | Some _ -> true
-                   | None -> false))
-
-(** val decorated_row : transfer_input -> vertex list -> nat -> nat -> row **)
-
-let decorated_row x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let width = S (S (max_width x.graph)) in
-  let coordinates = fun i r -> add (mul i width) r in
-  (fun i r ->
-  let (b, s) = prior_choice x (vertex_at i) r in
-  let e =
-    rhs_for x.graph b s (fun p ->
-      if continuing x vs i p r
-      then Reference (coordinates (edge_to x vs i p) r)
-      else Constant FBot)
-  in
-  { name = (coordinates i r); rank = (rank_at x (vertex_at i) r); rhs =
-  (if Nat.eqb r O then dual_expr e else e) })
-
-(** val systems : transfer_input -> vertex list -> (nat * row list) list **)
-
-let systems x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let width = S (S (max_width x.graph)) in
-  let ids = seq O (length vs) in
-  let role_ids = seq O width in
-  let dimensions = fun i -> dims (vertex_at i) in
-  map (fun r -> (r,
-    (sort_rows
-      (map (fun i -> decorated_row x vs i r)
-        (filter (fun i -> has_nat r (dimensions i)) ids)))))
-    role_ids
-
-(** val arena_ports : transfer_input -> vertex list -> port list **)
-
-let arena_ports x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let ids = seq O (length vs) in
-  flat_map (fun i ->
-    map (fun p -> { source = i; index = p; target = (edge_to x vs i p) })
-      (outgoing x (vertex_at i)))
-    ids
-
-(** val transfer_arena : transfer_input -> vertex list -> arena **)
-
-let transfer_arena x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let width = S (S (max_width x.graph)) in
-  let role_ids = seq O width in
-  let dimensions = fun i -> dims (vertex_at i) in
-  { ports = (arena_ports x vs); roles = role_ids; present = (fun i r ->
-  has_nat r (dimensions i)); continues = (fun r e ->
-  continuing x vs e.source e.index r); priority = (fun i r ->
-  rank_at x (vertex_at i) r) }
-
-(** val positive_profiles : transfer_input -> (nat * profile) list **)
-
-let positive_profiles x =
-  (O, x.plus_profile) :: x.body_profiles
-
-(** val stride : transfer_input -> nat **)
-
-let stride x =
-  S
-    (fold_right Nat.max (length x.minus_profile.states)
-      (map (fun pat -> let (_, p) = pat in length p.states)
-        (positive_profiles x)))
-
-(** val track_key : transfer_input -> nat -> nat -> nat **)
-
-let track_key x t j =
-  add (mul t (stride x)) j
-
-(** val project : transfer_input -> vertex list -> nat -> nat -> nat **)
-
-let project x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  (fun i r ->
-  match group_for (vertex_at i) r with
-  | Some g -> track_key x g.origin_profile g.profile_state
-  | None -> track_key x O (vertex_at i).negative)
-
-(** val projection : transfer_input -> vertex list -> nat -> nat -> nat **)
-
-let projection x vs =
-  let width = S (S (max_width x.graph)) in
-  (fun r k -> project x vs (Nat.div k width) r)
-
-(** val original_rows : transfer_input -> vertex list -> nat -> row list **)
-
-let original_rows x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let ids = seq O (length vs) in
-  let dimensions = fun i -> dims (vertex_at i) in
-  (fun r ->
-  let adapt = fun t p ->
-    map (fun z -> { name = (track_key x t z.name); rank =
-      (if Nat.eqb r O then S z.rank else z.rank); rhs =
-      (rename_expr (track_key x t)
-        (if Nat.eqb r O then dual_expr z.rhs else z.rhs)) })
-      p.rows
-  in
-  let all =
-    if Nat.eqb r O
-    then adapt O x.minus_profile
-    else sort_rows
-           (flat_map (fun pat -> let (t, p) = pat in adapt t p)
-             (positive_profiles x))
-  in
-  let image =
-    map (fun i -> project x vs i r)
-      (filter (fun i -> has_nat r (dimensions i)) ids)
-  in
-  filter (fun z -> has_nat z.name image) all)
-
-(** val compare_copy :
-    transfer_input -> vertex list -> nat -> tree table0 * tree table0 **)
-
-let compare_copy x vs r =
-  let original = original_rows x vs r in
-  copy_values (length original) original (get [] (systems x vs) r)
-    (projection x vs r) [] []
-
-(** val transfer_local :
-    transfer_input -> vertex list -> tree -> (nat -> tree) -> formula table0
-    -> (nat -> nat -> tree) -> nat -> formula table0 -> (nat -> tree) -> (nat
-    -> tree) -> tree **)
-
-let transfer_local x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let width = S (S (max_width x.graph)) in
-  let coordinates = fun i r -> add (mul i width) r in
-  let dimensions = fun i -> dims (vertex_at i) in
-  (fun lift births original to_canonical i vals back prem ->
-  let v = vertex_at i in
-  let g = x.graph in
-  let s = neg_mark x v in
-  let e = equation_at g s.site in
-  let rs = dimensions i in
-  let piece = fun p r ->
-    if continuing x vs i p r
-    then at_value vals (coordinates (edge_to x vs i p) r)
-    else if Nat.eqb r O then FOne else FBot
-  in
-  let pads = fun p ->
-    fold_left (fun proof r ->
-      if continuing x vs i p r then proof else intro_bot proof)
-      (map (fun g0 -> g0.role) v.positive) (prem p)
-  in
-  let own = match owner_group x v with
-            | Some g0 -> g0.role
-            | None -> O in
-  let other = filter (fun r -> negb (Nat.eqb r own)) rs in
-  if nonempty s
-  then (match e.label with
-        | CFin r ->
-          (match r with
-           | RAx -> transfer_leaf x v lift
-           | RTensor _ ->
-             let q =
-               intro_tensor (piece O own) (piece (S O) own) (pads O)
-                 (pads (S O))
-             in
-             fold_left (fun p r0 -> intro_par (piece O r0) (piece (S O) r0) p)
-               other q
-           | RWith ->
-             let add0 = fun p ->
-               fold_left (fun q r0 ->
-                 intro_plus (Nat.eqb p O) (piece O r0) (piece (S O) r0) q)
-                 other (pads p)
-             in
-             intro_with (piece O own) (piece (S O) own) (add0 O) (add0 (S O))
-           | ROne -> transfer_leaf x v lift
-           | RTop -> transfer_leaf x v lift
-           | RMu ->
-             (match birth_at x vs i O with
-              | Some p ->
-                let (r0, k) = p in
-                let j = edge_to x vs i O in
-                let key = coordinates j k in
-                let body = (neg_mark x (vertex_at j)).site in
-                let born = at_value vals key in
-                let entry = at_value original key in
-                let b = profile_value (by_track x (S body)) O in
-                let cut_birth =
-                  if formula_eqb born b
-                  then births body
-                  else let into = to_canonical j k in
-                       let w =
-                         if formula_eqb born entry
-                         then into
-                         else cut_on entry (back key) into
-                       in
-                       trans born b x.assignment w (births body)
-                in
-                intro_par x.assignment (piece O r0)
-                  (cut_on born (pads O) cut_birth)
-              | None ->
-                (match unfolded e with
-                 | Some a ->
-                   (match assigned x.prior a with
-                    | Some b ->
-                      if owns s
-                      then let q =
-                             intro_tensor (dual b) (piece O O) (identity_on b)
-                               (pads O)
-                           in
-                           intro_par b (piece O own) q
-                      else pads O
-                    | None -> pads O)
-                 | None -> pads O))
-           | _ -> pads O)
-        | CNu ->
-          (match birth_at x vs i O with
-           | Some p ->
-             let (r, k) = p in
-             let j = edge_to x vs i O in
-             let key = coordinates j k in
-             let body = (neg_mark x (vertex_at j)).site in
-             let born = at_value vals key in
-             let entry = at_value original key in
-             let b = profile_value (by_track x (S body)) O in
-             let cut_birth =
-               if formula_eqb born b
-               then births body
-               else let into = to_canonical j k in
-                    let w =
-                      if formula_eqb born entry
-                      then into
-                      else cut_on entry (back key) into
-                    in
-                    trans born b x.assignment w (births body)
-             in
-             intro_par x.assignment (piece O r)
-               (cut_on born (pads O) cut_birth)
-           | None ->
-             (match unfolded e with
-              | Some a ->
-                (match assigned x.prior a with
-                 | Some b ->
-                   if owns s
-                   then let q =
-                          intro_tensor (dual b) (piece O O) (identity_on b)
-                            (pads O)
-                        in
-                        intro_par b (piece O own) q
-                   else pads O
-                 | None -> pads O)
-              | None -> pads O)))
-  else Leaf (ROne, (FOne :: [])))
-
-(** val replay_transfer :
-    transfer_input -> vertex list -> tree -> (nat -> tree) -> tree **)
-
-let replay_transfer x vs =
-  let vertex_at = fun i -> nth i vs { negative = O; positive = [] } in
-  let width = S (S (max_width x.graph)) in
-  let ids = seq O (length vs) in
-  let coordinates = fun i r -> add (mul i width) r in
-  let dimensions = fun i -> dims (vertex_at i) in
-  (fun lift births ->
-  let p = initial_frame (systems x vs) in
-  let f = fun i r ->
-    let k = coordinates i r in
-    let here = at_value p.current_values k in
-    let there =
-      match group_for (vertex_at i) r with
-      | Some g -> profile_value (by_track x g.origin_profile) g.profile_state
-      | None -> dual (profile_value x.minus_profile (vertex_at i).negative)
-    in
-    if formula_eqb here there
-    then identity_on here
-    else at_proof (snd (compare_copy x vs r)) k
-  in
-  let q =
-    build (transfer_arena x vs) dimensions coordinates
-      (transfer_local x vs lift births p.current_values f) (length vs) p ids O
-  in
-  let new0 = profile_value x.plus_profile O in
-  let old = dual (profile_value x.minus_profile O) in
-  let convert0 = fun r then_value t ->
-    let entry = at_value p.current_values (coordinates O r) in
-    if formula_eqb entry then_value
-    then t
-    else rewrite_context entry then_value t (f O r)
-  in
-  reorder (old :: (new0 :: [])) (convert0 (S O) new0 (convert0 O old q)))
-
-(** val transfer :
-    equation list -> nat -> (formula * formula) list -> formula -> formula ->
-    marked -> tree -> (nat -> tree) -> tree **)
-
-let transfer g root0 b a p s lift births =
-  let b' = (a, p) :: b in
-  let old = profile_at g root0 b s in
-  let new0 = profile_at g root0 b' s in
-  if nonempty s
-  then let body = if is_greatest a then b else b' in
-       let all =
-         map (fun i -> ((S i), (profile_at g root0 body (one_slot i))))
-           (body_sites g a)
-       in
-       let x = { graph = g; prior = b; next_binder = a; assignment = p;
-         plus_profile = new0; minus_profile = old; body_profiles = all }
-       in
-       replay_transfer x (vertices x) lift births
-  else identity_on FBot
 
 (** val terminal_step : equation list -> masking -> marked -> tree **)
 
@@ -4116,21 +2938,6 @@ let terminal_step g b s =
           else pack parent (p O))
   else identity_on FBot
 
-(** val terminal_bound : equation list -> nat -> masking -> marked -> tree **)
-
-let terminal_bound g root0 b s =
-  let p = profile_at g root0 b s in
-  let rs = p.rows in
-  let value0 = fun i -> raw g b (mark_at p i) in
-  let cand = map (fun r -> (r.name, (value0 r.name))) rs in
-  let pre =
-    map (fun r -> (r.name,
-      (reorder ((dual (eval_expr r.rhs cand)) :: ((value0 r.name) :: []))
-        (terminal_step g b (mark_at p r.name)))))
-      rs
-  in
-  at_proof (block_bound false rs [] [] cand pre) O
-
 (** val one : tree **)
 
 let one =
@@ -4151,19 +2958,6 @@ let full_step g s =
       | _ -> identity_on FOne)
    | CNu -> identity_on FOne)
 
-(** val full_bound : equation list -> profile -> tree **)
-
-let full_bound g p =
-  let rs = p.rows in
-  let cand = map (fun r -> (r.name, FOne)) rs in
-  let post =
-    map (fun r -> (r.name,
-      (reorder (FBot :: ((eval_expr r.rhs cand) :: []))
-        (full_step g (mark_at p r.name)))))
-      rs
-  in
-  at_proof (block_bound true rs [] [] cand post) O
-
 (** val raw_mono :
     equation list -> (formula * formula) list -> formula -> formula -> formula
     -> marked -> tree -> tree **)
@@ -4177,73 +2971,6 @@ let raw_mono g b a p q s p0 =
   reorder ((dual (raw g ((a, p) :: b) s)) :: (d :: []))
     (pack (raw_slots g ((a, q) :: b) s)
       (pair_slots (map pair (selected g s))))
-
-(** val upper_bound :
-    equation list -> nat -> formula list -> masking -> marked -> tree **)
-
-let rec upper_bound g root0 todo b s =
-  match todo with
-  | [] -> terminal_bound g root0 b s
-  | a :: rest ->
-    let a0 = mask b a in
-    let sites = body_sites g a in
-    let (out, inn) = unfold_pair a0 in
-    let finish = fun p lift births ->
-      let b' = (a, p) :: b in
-      let k = profile_value (profile_at g root0 b' s) O in
-      cut_on k (transfer g root0 b a p s lift births)
-        (upper_bound g root0 rest b' s)
-    in
-    (match a0 with
-     | FMu b0 ->
-       let entries =
-         map (fun i ->
-           let sk = one_slot i in
-           let b' = (a, a0) :: b in
-           let v = profile_value (profile_at g root0 b' sk) O in
-           (i, (trans v (inst b0 a0) a0 (upper_bound g root0 rest b' sk) inn)))
-           sites
-       in
-       finish a0 (identity_on a0) (at_proof entries)
-     | FNu b0 ->
-       let entries =
-         map (fun i -> profile_value (profile_at g root0 b (one_slot i)) O)
-           sites
-       in
-       let summands = a0 :: entries in
-       let p = join_list summands in
-       let lift = join_inj summands O in
-       let birth =
-         at_proof
-           (combine sites
-             (map (join_inj summands) (seq (S O) (length sites))))
-       in
-       let b' = (a, p) :: b in
-       let fP = inst b0 p in
-       let inaug = trans a0 (inst b0 a0) fP out (map_inst b0 a0 p lift) in
-       let inputs =
-         map (fun i ->
-           let entry = one_slot i in
-           let k = profile_value (profile_at g root0 b' entry) O in
-           cut_on k (transfer g root0 b a p entry lift birth)
-             (upper_bound g root0 rest b' entry))
-           sites
-       in
-       let lower = coind_tree b0 p (join_from summands fP (inaug :: inputs))
-       in
-       cut_on (raw g b' s) (finish p lift birth) (raw_mono g b a p a0 s lower)
-     | _ -> bad_tree)
-
-(** val compile_cutfree_raw : equation list -> nat -> tree **)
-
-let compile_cutfree_raw g i =
-  let g0 = (equation_at g i).lhs in
-  let start = whole g i in
-  let profile0 = make_profile g [] (Some true) start in
-  let p = full_bound g profile0 in
-  let q = upper_bound g i (binder_order g) [] start in
-  let t = cut_on (profile_value profile0 O) p q in
-  let without_one = cut_on FOne one t in reorder g0 (unpack g0 without_one)
 
 (** val cut_formulas : equation list -> formula list **)
 
@@ -4744,40 +3471,2967 @@ let finite_fold g i =
 let endsequent g i =
   (equation_at g i).lhs
 
-(** val manuscript_candidate : equation list -> nat -> tree option **)
+(** val discover :
+    ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> 'a1 -> 'a1 list **)
 
-let manuscript_candidate g i =
-  match cut_formulas g with
-  | [] -> Some (compile_cutfree_raw g i)
-  | f :: l ->
-    let generators = fresh_generators g (f :: l) in
-    let expanded = cut_resource_system g generators in
-    if local_check expanded i
-    then Some
-           (reorder (endsequent g i)
-             (cut_on (resource generators) (compile_cutfree_raw expanded i)
-               (discharge generators)))
-    else None
+let discover eqd next seed =
+  let s = FiniteReach.certified eqd (seed :: []) next in
+  let tail =
+    filter (fun x -> if eqd x seed then false else true) (nodup eqd s)
+  in
+  seed :: tail
 
-(** val checked_tree : sequent -> tree -> tree option **)
+(** val step_decoration :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> nat -> decoration **)
 
-let checked_tree =
-  checked_at
+let step_decoration g b step d p =
+  { marking = (propagate g b d.marking p); state =
+    (step { letter_node = d.marking.site; letter_port = p } d.state) }
 
-(** val manuscript_convert : equation list -> nat -> tree option **)
+(** val live_ports : equation list -> decoration -> nat list **)
 
-let manuscript_convert g i =
-  match manuscript_candidate g i with
-  | Some p -> checked_tree (endsequent g i) p
+let live_ports g d =
+  if nonempty d.marking then ports_at g d.marking else []
+
+(** val decoration_successors :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> decoration list **)
+
+let decoration_successors g b step d =
+  map (step_decoration g b step d) (live_ports g d)
+
+(** val profile_states :
+    system -> nat -> masking -> (letter -> monitor -> monitor) -> marked ->
+    monitor -> decoration list **)
+
+let profile_states g _ b step s seed =
+  discover decoration_dec (decoration_successors g b step) { marking = s;
+    state = seed }
+
+type discovered_profile =
+  decoration list
+  (* singleton inductive, whose constructor was Build_discovered_profile *)
+
+(** val discover_profile :
+    system -> nat -> masking -> (letter -> monitor -> monitor) -> marked ->
+    monitor -> discovered_profile **)
+
+let discover_profile =
+  profile_states
+
+(** val profile_key :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> decoration -> nat **)
+
+let profile_key _ _ _ _ p d =
+  position decoration_dec d p
+
+(** val profile_child :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> decoration -> nat -> expr **)
+
+let profile_child g b step seed p d p0 =
+  let next = step_decoration g b step d p0 in
+  if nonempty next.marking
+  then Reference (profile_key g b step seed p next)
+  else Constant FBot
+
+(** val profile_row :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> nat -> row **)
+
+let profile_row g b step seed p i =
+  let d = nth i p seed in
+  { name = i; rank = (colour d.state); rhs =
+  (rhs_for g b d.marking (profile_child g b step seed p d)) }
+
+(** val profile_rows :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> row list **)
+
+let profile_rows g b step seed p =
+  sort_rows (map (profile_row g b step seed p) (seq O (length p)))
+
+(** val compiled_profile_value :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> formula **)
+
+let compiled_profile_value g b step seed p =
+  value (profile_rows g b step seed p) [] O
+
+type arrow0 = tree
+
+type arrows = nat -> arrow0
+
+(** val arrow_id : formula -> arrow0 **)
+
+let arrow_id =
+  identity_on
+
+(** val arrow_trans :
+    formula -> formula -> formula -> arrow0 -> arrow0 -> arrow0 **)
+
+let arrow_trans =
+  trans
+
+(** val arrows_id : formula table0 -> arrows **)
+
+let arrows_id s k =
+  arrow_id (at_value s k)
+
+(** val arrows_trans :
+    formula table0 -> formula table0 -> formula table0 -> arrows -> arrows ->
+    arrows **)
+
+let arrows_trans s t u p q k =
+  arrow_trans (at_value s k) (at_value t k) (at_value u k) (p k) (q k)
+
+(** val arrows_cons :
+    nat -> formula -> formula -> formula table0 -> formula table0 -> arrow0 ->
+    arrows -> arrows **)
+
+let arrows_cons k _ _ _ _ p q j =
+  let b0 = Nat.eqb j k in if b0 then p else q j
+
+(** val arrow_expression :
+    expr -> formula table0 -> formula table0 -> arrows -> arrow0 **)
+
+let arrow_expression =
+  expr_map
+
+(** val arrow_unfold :
+    row list -> formula table0 -> row -> arrow0 * arrow0 **)
+
+let arrow_unfold rs env r =
+  ((fst (inferred r rs env)), (snd (inferred r rs env)))
+
+(** val arrow_bound :
+    row -> row list -> formula table0 -> formula -> __ -> __ **)
+
+let arrow_bound r rs env c h =
+  Obj.magic infer_bound r rs env c h
+
+type row_comparison =
+  row -> row -> __ -> __ -> __ -> formula table0 -> __ -> arrow0
+
+(** val compare_solutions :
+    row list -> row list -> formula table0 -> formula table0 -> arrows ->
+    row_comparison -> arrows **)
+
+let rec compare_solutions l ts0 env env' l0 _H5 =
+  match l with
+  | [] -> (match ts0 with
+           | [] -> l0
+           | _ :: _ -> assert false (* absurd case *))
+  | a :: l1 ->
+    (match ts0 with
+     | [] -> assert false (* absurd case *)
+     | r :: l2 ->
+       let a0 = value (a :: l1) env a.name in
+       let b = value (r :: l2) env' r.name in
+       let v = fun t -> valuation l1 ((a.name, t) :: env) in
+       let w = fun t -> valuation l2 ((r.name, t) :: env') in
+       let recursive = fun u v0 env0 -> _H5 u v0 __ __ __ env0 __ in
+       let tail = fun c d p ->
+         compare_solutions l1 l2 ((a.name, c) :: env) ((r.name, d) :: env')
+           (arrows_cons a.name c d env env' p l0) (fun u v0 _ _ _ env0 _ ->
+           recursive u v0 env0)
+       in
+       let rhs1 = fun c ->
+         arrow_trans (eval_expr a.rhs (v c)) (eval_expr a.rhs (w c))
+           (eval_expr r.rhs (w c))
+           (arrow_expression a.rhs (v c) (w c) (tail c c (arrow_id c)))
+           (_H5 a r __ __ __ (w c) __)
+       in
+       let h =
+         let b0 = even_rank a in
+         if b0
+         then let f = arrow_bound r l2 env' a0 in
+              Obj.magic f
+                (arrow_trans a0 (eval_expr a.rhs (v a0))
+                  (eval_expr r.rhs (valuation l2 ((r.name, a0) :: env')))
+                  (fst (arrow_unfold (a :: l1) env a)) (rhs1 a0))
+         else let f = arrow_bound a l1 env b in
+              Obj.magic f
+                (arrow_trans
+                  (eval_expr a.rhs (valuation l1 ((a.name, b) :: env)))
+                  (eval_expr r.rhs (w b)) b (rhs1 b)
+                  (snd (arrow_unfold (r :: l2) env' r)))
+       in
+       (fun k -> tail a0 b h k))
+
+(** val identical_row_comparison :
+    row list -> row -> row -> formula table0 -> arrow0 **)
+
+let identical_row_comparison _ r _ env =
+  arrow_id (eval_expr r.rhs env)
+
+(** val map_solution_parameters :
+    row list -> formula table0 -> formula table0 -> arrows -> arrows **)
+
+let map_solution_parameters rs s t p =
+  compare_solutions rs rs s t p (fun x x0 _ _ _ x1 _ ->
+    identical_row_comparison rs x x0 x1)
+
+type derivation = tree
+
+(** val exchange_derivation :
+    formula list -> formula list -> derivation -> derivation **)
+
+let exchange_derivation _ _ d =
+  d
+
+(** val rewrite_derivation :
+    formula -> formula -> formula list -> arrow0 -> derivation -> derivation **)
+
+let rewrite_derivation a b _ p d =
+  rewrite_context a b d p
+
+(** val rewrite_derivations :
+    'a1 list -> ('a1 -> formula) -> ('a1 -> formula) -> formula list -> ('a1
+    -> __ -> arrow0) -> derivation -> derivation **)
+
+let rec rewrite_derivations xs f h g p d =
+  match xs with
+  | [] -> d
+  | a :: l0 ->
+    exchange_derivation (app (map h l0) ((h a) :: g))
+      ((h a) :: (app (map h l0) g))
+      (rewrite_derivations l0 f h ((h a) :: g) (fun j _ -> p j __)
+        (exchange_derivation ((h a) :: (app (map f l0) g))
+          (app (map f l0) ((h a) :: g))
+          (rewrite_derivation (f a) (h a) (app (map f l0) g) (p a __) d)))
+
+(** val constant_parameters :
+    row list -> (nat * formula) list -> (nat * formula) list **)
+
+let rec constant_parameters prefix env =
+  match prefix with
+  | [] -> env
+  | r :: rs ->
+    (match r.rhs with
+     | Constant a -> constant_parameters rs ((r.name, a) :: env)
+     | _ -> constant_parameters rs env)
+
+(** val coinduction_at_head :
+    row -> row list -> formula table0 -> sequent -> derivation -> derivation **)
+
+let coinduction_at_head r rs env g =
+  let c = dual (par_list g) in
+  let b = eval_expr r.rhs (valuation rs ((r.name, c) :: env)) in
+  (fun h ->
+  let prem = reorder ((dual c) :: (b :: [])) (pack g h) in
+  let bound = arrow_bound r rs env c in
+  let a = Obj.magic bound prem in unpack g a)
+
+(** val fix_row : nat -> formula -> row -> row **)
+
+let fix_row k a r =
+  if Nat.eqb k r.name
+  then { name = r.name; rank = r.rank; rhs = (Constant a) }
+  else r
+
+(** val fix_rows : nat -> formula -> row list -> row list **)
+
+let fix_rows k a =
+  map (fix_row k a)
+
+(** val compare_fixed_rows :
+    row list -> formula table0 -> nat -> formula -> formula -> arrow0 ->
+    arrows **)
+
+let compare_fixed_rows rs env k a b h =
+  compare_solutions (fix_rows k a rs) (fix_rows k b rs) env env
+    (arrows_id env) (fun r _ _ _ _ vals _ ->
+    let x = lookup_row rs r.name in
+    let b0 = Nat.eqb k x.name in
+    if b0 then h else arrow_id (eval_expr x.rhs vals))
+
+type equivalence = arrows * arrows
+
+(** val freeze_solution : row list -> formula table0 -> nat -> equivalence **)
+
+let freeze_solution rs env k =
+  let rec f = function
+  | [] ->
+    (fun env0 _ _ _ ->
+      ((arrows_id (valuation (fix_rows k (value [] env0 k) []) env0)),
+      (arrows_id (valuation [] env0))))
+  | a :: l0 ->
+    let iH = f l0 in
+    (fun env0 _ _ _ ->
+    let x = a.name in
+    let a0 = value (a :: l0) env0 x in
+    let v = fun t -> valuation l0 ((x, t) :: env0) in
+    let s = Nat.eq_dec k x in
+    if s
+    then let s0 = { name = x; rank = a.rank; rhs = (Constant a0) } in
+         let b = value (s0 :: l0) env0 x in
+         let p = arrow_unfold (s0 :: l0) env0 s0 in
+         let (a1, a2) = p in
+         ((fun j ->
+         map_solution_parameters l0 ((x, a0) :: env0) ((x, b) :: env0)
+           (arrows_cons x a0 b env0 env0 a2 (arrows_id env0)) j),
+         (fun j ->
+         map_solution_parameters l0 ((x, b) :: env0) ((x, a0) :: env0)
+           (arrows_cons x b a0 env0 env0 a1 (arrows_id env0)) j))
+    else let frozen = at_value (v a0) k in
+         let ts = fix_rows k frozen l0 in
+         let b = value (a :: ts) env0 x in
+         let w = fun t -> valuation ts ((x, t) :: env0) in
+         let mapV = fun t u h ->
+           map_solution_parameters l0 ((x, t) :: env0) ((x, u) :: env0)
+             (arrows_cons x t u env0 env0 h (arrows_id env0))
+         in
+         let mapW = fun t u h ->
+           map_solution_parameters ts ((x, t) :: env0) ((x, u) :: env0)
+             (arrows_cons x t u env0 env0 h (arrows_id env0))
+         in
+         let fromOld = fun t tA ->
+           arrows_trans (v t)
+             (valuation (fix_rows k (value l0 ((x, t) :: env0) k) l0) ((x,
+               t) :: env0))
+             (w t) (fst (iH ((x, t) :: env0) __ __ __))
+             (compare_fixed_rows l0 ((x, t) :: env0) k (at_value (v t) k)
+               frozen (mapV t a0 tA k))
+         in
+         let toOld = fun t aT ->
+           arrows_trans (w t)
+             (valuation (fix_rows k (at_value (v t) k) l0) ((x, t) :: env0))
+             (v t)
+             (compare_fixed_rows l0 ((x, t) :: env0) k frozen
+               (at_value (v t) k) (mapV a0 t aT k))
+             (snd (iH ((x, t) :: env0) __ __ __))
+         in
+         let h = arrow_unfold (a :: l0) env0 a in
+         let (a1, a2) = h in
+         let h0 = arrow_unfold (a :: ts) env0 a in
+         let (a3, a4) = h0 in
+         let aB =
+           let b0 = even_rank a in
+           if b0
+           then let lo =
+                  let bound = arrow_bound a ts env0 a0 in
+                  Obj.magic bound
+                    (arrow_trans a0 (eval_expr a.rhs (v a0))
+                      (eval_expr a.rhs (valuation ts ((a.name, a0) :: env0)))
+                      a1
+                      (arrow_expression a.rhs (v a0) (w a0)
+                        (fromOld a0 (arrow_id a0))))
+                in
+                (lo,
+                (let bound = arrow_bound a l0 env0 b in
+                 Obj.magic bound
+                   (arrow_trans b (eval_expr a.rhs (w b))
+                     (eval_expr a.rhs (valuation l0 ((a.name, b) :: env0))) a3
+                     (arrow_expression a.rhs (w b) (v b) (toOld b lo)))))
+           else let hi =
+                  let bound = arrow_bound a ts env0 a0 in
+                  Obj.magic bound
+                    (arrow_trans
+                      (eval_expr a.rhs (valuation ts ((a.name, a0) :: env0)))
+                      (eval_expr a.rhs (v a0)) a0
+                      (arrow_expression a.rhs (w a0) (v a0)
+                        (toOld a0 (arrow_id a0)))
+                      a2)
+                in
+                ((let bound = arrow_bound a l0 env0 b in
+                  Obj.magic bound
+                    (arrow_trans
+                      (eval_expr a.rhs (valuation l0 ((a.name, b) :: env0)))
+                      (eval_expr a.rhs (w b)) b
+                      (arrow_expression a.rhs (v b) (w b) (fromOld b hi)) a4)),
+                hi)
+         in
+         let (a5, a6) = aB in
+         ((fun j ->
+         arrow_trans (at_value (v a0) j) (at_value (w a0) j)
+           (at_value (w b) j) (fromOld a0 (arrow_id a0) j) (mapW a0 b a5 j)),
+         (fun j ->
+         arrow_trans (at_value (w b) j) (at_value (w a0) j)
+           (at_value (v a0) j) (mapW b a0 a6 j) (toOld a0 (arrow_id a0) j))))
+  in f rs env __ __ __
+
+(** val freeze_many_at :
+    nat list -> formula table0 -> row list -> formula table0 -> equivalence ->
+    equivalence **)
+
+let rec freeze_many_at keys0 vals rs env x =
+  match keys0 with
+  | [] -> x
+  | a :: l0 ->
+    let a0 = at_value vals a in
+    let b = value rs env a in
+    let (a1, a2) = x in
+    let e = freeze_solution rs env a in
+    let (a3, a4) = e in
+    let fA = compare_fixed_rows rs env a a0 b (a1 a) in
+    let fB = compare_fixed_rows rs env a b a0 (a2 a) in
+    freeze_many_at l0 vals (fix_rows a (at_value vals a) rs) env
+      ((arrows_trans vals (valuation rs env)
+         (valuation (fix_rows a a0 rs) env) a1
+         (arrows_trans (valuation rs env)
+           (valuation (fix_rows a (value rs env a) rs) env)
+           (valuation (fix_rows a a0 rs) env) a3 fB)),
+      (arrows_trans (valuation (fix_rows a a0 rs) env)
+        (valuation (fix_rows a b rs) env) vals fA
+        (arrows_trans (valuation (fix_rows a (value rs env a) rs) env)
+          (valuation rs env) vals a4 a2)))
+
+(** val freeze_many_solution :
+    nat list -> row list -> formula table0 -> equivalence **)
+
+let freeze_many_solution keys0 rs env =
+  let vals = valuation rs env in
+  freeze_many_at keys0 vals rs env ((arrows_id vals), (arrows_id vals))
+
+type directed = tree
+
+(** val directed_id : bool -> formula -> directed **)
+
+let directed_id _ =
+  arrow_id
+
+(** val directed_trans :
+    bool -> formula -> formula -> formula -> directed -> directed -> directed **)
+
+let directed_trans g a b c p q =
+  if g then arrow_trans a b c p q else arrow_trans c b a q p
+
+type directedValues = nat -> directed
+
+(** val directed_params :
+    bool -> row list -> formula table0 -> formula table0 -> directedValues ->
+    directedValues **)
+
+let directed_params g rs s t p =
+  if g
+  then map_solution_parameters rs s t p
+  else map_solution_parameters rs t s p
+
+(** val directed_expression :
+    bool -> expr -> formula table0 -> formula table0 -> directedValues ->
+    directed **)
+
+let directed_expression g e s t p =
+  if g then arrow_expression e s t p else arrow_expression e t s p
+
+(** val directed_unfold :
+    bool -> row list -> formula table0 -> row -> directed **)
+
+let directed_unfold g rs env r =
+  if g then fst (arrow_unfold rs env r) else snd (arrow_unfold rs env r)
+
+(** val tabulate : nat list -> (nat -> formula) -> (nat * formula) list **)
+
+let tabulate ks f =
+  map (fun k -> (k, (f k))) ks
+
+(** val simultaneous_bound :
+    bool -> row list -> row list -> formula table0 -> (nat -> formula) -> (row
+    -> __ -> directed) -> nat -> directed **)
+
+let simultaneous_bound g block inner env cand p k =
+  let xs = tabulate (map (fun r -> r.name) block) cand in
+  let prem_for = fun i ->
+    if in_dec Nat.eq_dec i (map (fun r -> r.name) block)
+    then p (lookup_row block i) __
+    else bad_tree
+  in
+  let prem = map (fun j -> (j, (prem_for j))) (map (fun r -> r.name) block) in
+  at_proof (block_bound g block inner env xs prem) k
+
+(** val full_profile : system -> nat -> discovered_profile **)
+
+let full_profile g root0 =
+  discover_profile g root0 [] (fun _ q -> q) (whole g root0) (FixedMonitor
+    true)
+
+(** val full_env :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> (nat * formula) list **)
+
+let full_env g b step seed p =
+  tabulate (map (fun r -> r.name) (profile_rows g b step seed p)) (fun _ ->
+    FOne)
+
+(** val full_profile_bound : system -> nat -> arrow0 **)
+
+let full_profile_bound g root0 =
+  let p = full_profile g root0 in
+  let rs =
+    profile_rows g [] (fun _ q -> q) { marking = (whole g root0); state =
+      (FixedMonitor true) } p
+  in
+  let x = fun r ->
+    let d =
+      nth r.name p { marking = (whole g root0); state = (FixedMonitor true) }
+    in
+    let i = d.marking.site in
+    reflexive_partial_app_morphism (Obj.magic __)
+      (reflexive_partial_app_morphism (Obj.magic __)
+        (reflexive_proper
+          (Obj.magic (fun x x0 x1 _ ->
+            reflexive_eq_dom_reflexive (fun x2 x3 x4 _ ->
+              reflexive_eq_dom_reflexive (fun x5 x6 x7 _ ->
+                reflexive_eq_dom_reflexive
+                  (flip_Reflexive (fun _ -> arrow_Reflexive)) x5 x6 x7)
+                x2 x3 x4)
+              x x0 x1))
+          __)
+        true __)
+      FOne __
+      (eval_expr r.rhs
+        (valuation [] (tabulate (map (fun r0 -> r0.name) rs) (fun _ -> FOne))))
+      (eval_expr
+        (profile_row g [] (fun _ q -> q) { marking = (whole g root0); state =
+          (FixedMonitor true) } p r.name).rhs
+        (valuation [] (tabulate (map (fun r0 -> r0.name) rs) (fun _ -> FOne))))
+      __
+      (reorder
+        (FBot :: ((eval_expr
+                    (rhs_for g [] (whole g i)
+                      (profile_child g [] (fun _ q -> q) { marking =
+                        (whole g root0); state = (FixedMonitor true) } p d))
+                    (app
+                      (full_env g [] (fun _ q -> q) { marking =
+                        (whole g root0); state = (FixedMonitor true) } p)
+                      [])) :: []))
+        (full_step g (whole g i)))
+  in
+  let x0 = O in
+  simultaneous_bound true rs [] [] (fun _ -> FOne) (fun r _ -> x r) x0
+
+(** val marked_at : marked -> nat -> bool **)
+
+let marked_at s i =
+  has_nat i s.slots
+
+(** val terminal_profile :
+    system -> nat -> masking -> marked -> discovered_profile **)
+
+let terminal_profile g root0 b s =
+  discover_profile g root0 b (fun _ q -> q) s (FixedMonitor false)
+
+(** val terminal_candidate :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> nat -> formula **)
+
+let terminal_candidate g b _ seed p k =
+  raw g b (nth k p seed).marking
+
+(** val terminal_candidates :
+    equation list -> masking -> (letter -> monitor -> monitor) -> decoration
+    -> discovered_profile -> (nat * formula) list **)
+
+let terminal_candidates g b step seed p =
+  tabulate (map (fun r -> r.name) (profile_rows g b step seed p))
+    (terminal_candidate g b step seed p)
+
+(** val terminal_profile_bound :
+    system -> nat -> masking -> marked -> arrow0 **)
+
+let terminal_profile_bound g root0 b s =
+  let p = terminal_profile g root0 b s in
+  let rs =
+    profile_rows g b (fun _ q -> q) { marking = s; state = (FixedMonitor
+      false) } p
+  in
+  let x = fun r ->
+    let d = nth r.name p { marking = s; state = (FixedMonitor false) } in
+    reflexive_partial_app_morphism (Obj.magic __)
+      (reflexive_partial_app_morphism (Obj.magic __)
+        (reflexive_proper
+          (Obj.magic (fun x x0 x1 _ ->
+            reflexive_eq_dom_reflexive (fun x2 x3 x4 _ ->
+              reflexive_eq_dom_reflexive (fun x5 x6 x7 _ ->
+                reflexive_eq_dom_reflexive
+                  (flip_Reflexive (fun _ -> arrow_Reflexive)) x5 x6 x7)
+                x2 x3 x4)
+              x x0 x1))
+          __)
+        false __)
+      (terminal_candidate g b (fun _ q -> q) { marking = s; state =
+        (FixedMonitor false) } p r.name)
+      __
+      (eval_expr r.rhs
+        (valuation []
+          (tabulate (map (fun r0 -> r0.name) rs)
+            (terminal_candidate g b (fun _ q -> q) { marking = s; state =
+              (FixedMonitor false) } p))))
+      (eval_expr
+        (profile_row g b (fun _ q -> q) { marking = s; state = (FixedMonitor
+          false) } p r.name).rhs
+        (valuation []
+          (tabulate (map (fun r0 -> r0.name) rs)
+            (terminal_candidate g b (fun _ q -> q) { marking = s; state =
+              (FixedMonitor false) } p))))
+      __
+      (reorder
+        ((dual
+           (eval_expr
+             (rhs_for g b d.marking
+               (profile_child g b (fun _ q -> q) { marking = s; state =
+                 (FixedMonitor false) } p d))
+             (terminal_candidates g b (fun _ q -> q) { marking = s; state =
+               (FixedMonitor false) } p))) :: ((raw g b d.marking) :: []))
+        (terminal_step g b d.marking))
+  in
+  let x0 = O in
+  simultaneous_bound false rs [] []
+    (terminal_candidate g b (fun _ q -> q) { marking = s; state =
+      (FixedMonitor false) } p)
+    (fun r _ -> x r) x0
+
+type transfer_witnesses =
+  masking -> formula -> formula list -> formula -> marked -> __ -> __ -> __ ->
+  arrow0 -> (nat -> __ -> arrow0) -> arrow0
+
+type upper_terminal = masking -> marked -> __ -> __ -> __ -> arrow0
+
+(** val arrow_join :
+    'a1 list -> ('a1 -> formula) -> formula -> ('a1 -> __ -> arrow0) -> arrow0 **)
+
+let rec arrow_join xs f a p =
+  match xs with
+  | [] -> Leaf (RTop, (FTop :: (a :: [])))
+  | a0 :: l0 ->
+    (match l0 with
+     | [] -> p a0 __
+     | x :: l ->
+       let a1 = p a0 __ in
+       let a2 = arrow_join l0 f a (fun j _ -> p j __) in
+       let b = dual (f a0) in
+       let c = dual (join_list (map f (x :: l))) in
+       reorder ((FWith (b, c)) :: (a :: [])) (intro_with b c a1 a2))
+
+(** val arrow_join_entry : formula list -> nat -> formula -> arrow0 **)
+
+let arrow_join_entry fs i _ =
+  join_inj fs i
+
+(** val arrow_mask :
+    system -> nat -> masking -> formula -> marked -> formula -> formula ->
+    arrow0 -> arrow0 **)
+
+let arrow_mask g _ b a s p q p0 =
+  raw_mono g b a p q s p0
+
+(** val arrow_nu : formula -> formula -> arrow0 -> arrow0 **)
+
+let arrow_nu =
+  coind_tree
+
+(** val arrow_body : formula -> formula -> formula -> arrow0 -> arrow0 **)
+
+let arrow_body =
+  map_inst
+
+(** val build_upper :
+    system -> nat -> (masking -> marked -> formula) -> upper_terminal ->
+    transfer_witnesses -> formula list -> masking -> marked -> arrow0 **)
+
+let rec build_upper g root0 v terminal transfer todo b s =
+  match todo with
+  | [] -> terminal b s __ __ __
+  | a :: l0 ->
+    let next = fun p t ->
+      build_upper g root0 v terminal transfer l0 ((a, p) :: b) t
+    in
+    let finish = fun p t lift birth ->
+      arrow_trans (v b t) (v ((a, p) :: b) t) (raw g ((a, p) :: b) t)
+        (transfer b a l0 p t __ __ __ lift birth) (next p t)
+    in
+    (match a with
+     | FMu body ->
+       let f = mask b body in
+       let a0 = FMu f in
+       finish a0 s (arrow_id a0) (fun i _ ->
+         arrow_trans (v (((FMu body), a0) :: b) (one_slot i))
+           (raw g (((FMu body), a0) :: b) (one_slot i)) a0
+           (next a0 (one_slot i)) (snd (unfold_pair a0)))
+     | FNu body ->
+       let f = mask b body in
+       let a0 = FNu f in
+       let sites = body_sites g (FNu body) in
+       let ss = a0 :: (map (fun i -> v b (one_slot i)) sites) in
+       let p = join_list ss in
+       let lift = arrow_join_entry ss O a0 in
+       let birth = fun i ->
+         arrow_join_entry ss (S (position Nat.eq_dec i sites))
+           (v b (one_slot i))
+       in
+       let body0 =
+         let items = None :: (map (fun x -> Some x) sites) in
+         let part = fun i ->
+           match i with
+           | Some i0 -> v b (one_slot i0)
+           | None -> a0
+         in
+         arrow_join items part (inst f p) (fun x _ ->
+           match x with
+           | Some n -> finish p (one_slot n) lift (fun i _ -> birth i)
+           | None ->
+             arrow_trans (part None) (inst f (binder true f)) (inst f p)
+               (fst (unfold_pair a0)) (arrow_body f (binder true f) p lift))
+       in
+       let bound = arrow_nu f p body0 in
+       arrow_trans (v b s) (raw g (((FNu body), p) :: b) s)
+         (raw g (((FNu body), a0) :: b) s)
+         (finish p s lift (fun i _ -> birth i))
+         (arrow_mask g root0 b (FNu body) s p a0 bound)
+     | _ -> assert false (* absurd case *))
+
+(** val derive_par :
+    formula -> formula -> formula list -> derivation -> derivation **)
+
+let derive_par a b _ p =
+  intro_par a b p
+
+(** val derive_bot : sequent -> derivation -> derivation **)
+
+let derive_bot _ =
+  intro_bot
+
+(** val tensor_derivation :
+    formula -> formula -> formula list -> formula list -> derivation ->
+    derivation -> derivation **)
+
+let tensor_derivation a b _ _ p q =
+  intro_tensor a b p q
+
+(** val with_derivation :
+    formula -> formula -> formula list -> derivation -> derivation ->
+    derivation **)
+
+let with_derivation a b _ p q =
+  intro_with a b p q
+
+(** val merge_pars :
+    'a1 list -> ('a1 -> formula) -> ('a1 -> formula) -> formula list ->
+    derivation -> derivation **)
+
+let rec merge_pars xs l r g p =
+  match xs with
+  | [] -> p
+  | a :: l0 ->
+    exchange_derivation
+      (app (map (fun j -> FPar ((l j), (r j))) l0) ((FPar ((l a),
+        (r a))) :: g))
+      ((FPar ((l a),
+      (r a))) :: (app (map (fun i -> FPar ((l i), (r i))) l0) g))
+      (merge_pars l0 l r ((FPar ((l a), (r a))) :: g)
+        (exchange_derivation ((FPar ((l a),
+          (r a))) :: (app (app (map l l0) (map r l0)) g))
+          (app (app (map l l0) (map r l0)) ((FPar ((l a), (r a))) :: g))
+          (derive_par (l a) (r a) (app (map l l0) (app (map r l0) g))
+            (exchange_derivation
+              ((l a) :: (app (map l l0) ((r a) :: (app (map r l0) g))))
+              ((l a) :: ((r a) :: (app (map l l0) (app (map r l0) g)))) p))))
+
+(** val port_tensor :
+    'a1 list -> formula -> formula -> ('a1 -> formula) -> ('a1 -> formula) ->
+    derivation -> derivation -> derivation **)
+
+let port_tensor side a b l r p q =
+  exchange_derivation
+    (app (map (fun i -> FPar ((l i), (r i))) side) ((FTensor (a, b)) :: []))
+    ((FTensor (a, b)) :: (map (fun i -> FPar ((l i), (r i))) side))
+    (merge_pars side l r ((FTensor (a, b)) :: [])
+      (exchange_derivation ((FTensor (a,
+        b)) :: (app (map l side) (map r side)))
+        (app (map l side) (app (map r side) ((FTensor (a, b)) :: [])))
+        (tensor_derivation a b (map l side) (map r side) p q)))
+
+(** val left_injection : formula -> formula -> arrow0 **)
+
+let left_injection a b =
+  reorder ((dual a) :: ((FPlus (a, b)) :: []))
+    (intro_plus true a b (identity_on a))
+
+(** val right_injection : formula -> formula -> arrow0 **)
+
+let right_injection a b =
+  reorder ((dual b) :: ((FPlus (a, b)) :: []))
+    (intro_plus false a b (identity_on b))
+
+(** val port_with :
+    'a1 list -> formula -> formula -> ('a1 -> formula) -> ('a1 -> formula) ->
+    derivation -> derivation -> derivation **)
+
+let port_with side a b l r p q =
+  with_derivation a b (map (fun i -> FPlus ((l i), (r i))) side)
+    (exchange_derivation
+      (app (map (fun i -> FPlus ((l i), (r i))) side) (a :: []))
+      (a :: (map (fun i -> FPlus ((l i), (r i))) side))
+      (rewrite_derivations side l (fun i -> FPlus ((l i), (r i))) (a :: [])
+        (fun i _ -> left_injection (l i) (r i))
+        (exchange_derivation (a :: (map l side)) (app (map l side) (a :: []))
+          p)))
+    (exchange_derivation
+      (app (map (fun i -> FPlus ((l i), (r i))) side) (b :: []))
+      (b :: (map (fun i -> FPlus ((l i), (r i))) side))
+      (rewrite_derivations side r (fun i -> FPlus ((l i), (r i))) (b :: [])
+        (fun i _ -> right_injection (l i) (r i))
+        (exchange_derivation (b :: (map r side)) (app (map r side) (b :: []))
+          q)))
+
+(** val port_birth :
+    formula -> formula -> formula -> formula list -> arrow0 -> derivation ->
+    derivation **)
+
+let port_birth body a rest g p q =
+  derive_par a rest g (rewrite_derivation body a (rest :: g) p q)
+
+(** val port_blocked :
+    formula -> formula -> formula -> formula list -> derivation -> derivation **)
+
+let port_blocked a u v g p =
+  let i = identity_on a in
+  let q = tensor_derivation (dual a) u (a :: []) (v :: g) i p in
+  exchange_derivation ((FPar (a, v)) :: ((FTensor ((dual a), u)) :: g))
+    ((FTensor ((dual a), u)) :: ((FPar (a, v)) :: g))
+    (derive_par a v ((FTensor ((dual a), u)) :: g)
+      (exchange_derivation ((FTensor ((dual a), u)) :: (a :: (v :: g)))
+        (a :: (v :: ((FTensor ((dual a), u)) :: g))) q))
+
+(** val pack_derivation :
+    formula list -> formula list -> derivation -> derivation **)
+
+let pack_derivation fs _ p =
+  pack fs p
+
+(** val identity_slots : sequent -> derivation **)
+
+let identity_slots =
+  par_identity
+
+(** val partition_slots :
+    (nat -> nat option) -> nat list -> nat -> nat list **)
+
+let partition_slots owner slots0 r =
+  filter (fun i -> match owner i with
+                   | Some k -> Nat.eqb k r
+                   | None -> false)
+    slots0
+
+(** val rewrite_partition :
+    nat list -> (nat -> nat list) -> (nat -> formula) -> (nat -> nat ->
+    formula) -> formula list -> (nat -> nat -> __ -> __ -> arrow0) ->
+    derivation -> derivation **)
+
+let rec rewrite_partition groups slots0 f h g p h0 =
+  match groups with
+  | [] -> h0
+  | a :: l0 ->
+    exchange_derivation
+      (app (flat_map (fun r -> map (h r) (slots0 r)) l0)
+        (app (map (h a) (slots0 a)) g))
+      (app
+        (app (map (h a) (slots0 a))
+          (flat_map (fun r -> map (h r) (slots0 r)) l0))
+        g)
+      (rewrite_partition l0 slots0 f h (app (map (h a) (slots0 a)) g)
+        (fun j i _ _ -> p j i __ __)
+        (exchange_derivation
+          (app (map (h a) (slots0 a))
+            (app (flat_map (fun j -> map f (slots0 j)) l0) g))
+          (app (flat_map (fun r -> map f (slots0 r)) l0)
+            (app (map (h a) (slots0 a)) g))
+          (rewrite_derivations (slots0 a) f (h a)
+            (app (flat_map (fun j -> map f (slots0 j)) l0) g) (fun i _ ->
+            p a i __ __) h0)))
+
+(** val pack_groups :
+    sequent list -> formula list -> derivation -> derivation **)
+
+let rec pack_groups l g h =
+  match l with
+  | [] -> h
+  | a :: l0 ->
+    exchange_derivation (app (map par_list l0) ((par_list a) :: g))
+      ((par_list a) :: (app (map par_list l0) g))
+      (pack_groups l0 ((par_list a) :: g)
+        (exchange_derivation ((par_list a) :: (app (concat l0) g))
+          (app (concat l0) ((par_list a) :: g))
+          (pack_derivation a (app (concat l0) g) h)))
+
+(** val port_leaf :
+    nat list -> nat list -> (nat -> nat option) -> (nat -> formula) -> (nat ->
+    nat -> formula) -> (nat -> nat -> __ -> __ -> arrow0) -> derivation **)
+
+let port_leaf slots0 roles0 owner f h lift =
+  let before = map f slots0 in
+  let d = dual (par_list before) in
+  let by_role = partition_slots owner slots0 in
+  let groups = map (fun r -> map (h r) (by_role r)) roles0 in
+  exchange_derivation (app (map par_list groups) (d :: []))
+    (d :: (map (fun r -> par_list (map (h r) (by_role r))) roles0))
+    (pack_groups groups (d :: [])
+      (rewrite_partition roles0 by_role f h (d :: []) lift
+        (exchange_derivation (d :: before)
+          (app (flat_map (fun r -> map f (by_role r)) roles0) (d :: []))
+          (identity_slots before))))
+
+(** val pad_roles :
+    'a1 list -> ('a1 -> bool) -> ('a1 -> formula) -> formula list ->
+    derivation -> derivation **)
+
+let rec pad_roles roles0 kept f g h =
+  match roles0 with
+  | [] -> h
+  | a :: l0 ->
+    let b = kept a in
+    if b
+    then exchange_derivation
+           (app (map (fun r -> if kept r then f r else FBot) l0) ((f a) :: g))
+           (app ((f a) :: (map (fun r -> if kept r then f r else FBot) l0)) g)
+           (pad_roles l0 kept f ((f a) :: g)
+             (exchange_derivation ((f a) :: (app (map f (filter kept l0)) g))
+               (app (map f (filter kept l0)) ((f a) :: g)) h))
+    else derive_bot
+           (let rec app0 l m =
+              match l with
+              | [] -> m
+              | a0 :: l1 -> a0 :: (app0 l1 m)
+            in app0 (map (fun r -> if kept r then f r else FBot) l0) g)
+           (pad_roles l0 kept f g h)
+
+(** val all_blocked : equation list -> masking -> bool **)
+
+let all_blocked g b =
+  forallb (fun a -> existsb (formula_eqb a) (keys b)) (binder_order g)
+
+(** val test_mode :
+    equation list -> nat -> masking -> marked -> bool option **)
+
+let test_mode g root0 b s =
+  if all_blocked g b
+  then Some false
+  else (match b with
+        | [] -> if marked_dec s (whole g root0) then Some true else None
+        | _ :: _ -> None)
+
+(** val active_test : equation list -> masking -> marked -> buchi **)
+
+let active_test g b s =
+  trace_buchi g (keys b) s.slots
+
+(** val profile_seed :
+    equation list -> nat -> masking -> marked -> monitor **)
+
+let profile_seed g root0 b s =
+  match test_mode g root0 b s with
+  | Some b0 -> FixedMonitor b0
+  | None -> initial (active_test g b s)
+
+(** val profile_advance :
+    equation list -> nat -> masking -> marked -> letter -> monitor -> monitor **)
+
+let profile_advance g root0 b s =
+  match test_mode g root0 b s with
+  | Some _ -> (fun _ q -> q)
+  | None -> piterman_step (active_test g b s)
+
+(** val legal_mark_dec : equation list -> marked -> bool **)
+
+let legal_mark_dec g s =
+  let b = Nat.ltb s.site (length g) in
+  if b
+  then let all = seq O (length (source_seq g s)) in
+       list_eq_dec Nat.eq_dec (filter (fun i -> has_nat i s.slots) all)
+         s.slots
+  else false
+
+(** val simulation_profile :
+    system -> nat -> masking -> marked -> discovered_profile **)
+
+let simulation_profile g root0 b s =
+  discover_profile g root0 b (profile_advance g root0 b s) s
+    (profile_seed g root0 b s)
+
+(** val simulation_value : system -> nat -> masking -> marked -> formula **)
+
+let simulation_value g root0 b s =
+  if legal_mark_dec g s
+  then compiled_profile_value g b (profile_advance g root0 b s) { marking = s;
+         state = (profile_seed g root0 b s) } (simulation_profile g root0 b s)
+  else FZero
+
+(** val simulation_terminal : system -> nat -> masking -> marked -> arrow0 **)
+
+let simulation_terminal g root0 b s =
+  let s0 = legal_mark_dec g s in
+  if s0
+  then terminal_profile_bound g root0 b s
+  else assert false (* absurd case *)
+
+(** val simulation_full : system -> nat -> arrow0 **)
+
+let simulation_full g root0 =
+  let s = legal_mark_dec g (whole g root0) in
+  if s
+  then let s0 = marked_dec (whole g root0) (whole g root0) in
+       if s0
+       then full_profile_bound g root0
+       else assert false (* absurd case *)
+  else assert false (* absurd case *)
+
+(** val assemble_witness :
+    system -> nat -> transfer_witnesses -> derivation **)
+
+let assemble_witness g root0 transfer =
+  let s = whole g root0 in
+  let v = simulation_value g root0 in
+  let upper =
+    build_upper g root0 v (fun x x0 _ _ _ -> simulation_terminal g root0 x x0)
+      transfer (binder_order g) [] s
+  in
+  let both =
+    arrow_trans FOne (simulation_value g root0 [] (whole g root0))
+      (raw g [] s) (simulation_full g root0) upper
+  in
+  let g0 = endsequent g root0 in
+  let d =
+    rewrite_derivation FOne (par_list g0) [] both (Leaf (ROne, (FOne :: [])))
+  in
+  unpack g0 d
+
+type profile_chart = { chart_mask : masking; chart_start : marked;
+                       chart_seed : monitor;
+                       chart_transition : (letter -> monitor -> monitor);
+                       chart_data : discovered_profile }
+
+(** val chart_vertices : system -> profile_chart -> decoration list **)
+
+let chart_vertices _ c =
+  c.chart_data
+
+(** val chart_count : system -> profile_chart -> nat **)
+
+let chart_count g c =
+  length (chart_vertices g c)
+
+(** val chart_state : system -> profile_chart -> nat -> decoration **)
+
+let chart_state g c k =
+  nth k (chart_vertices g c) { marking = c.chart_start; state = c.chart_seed }
+
+(** val chart_mark : system -> profile_chart -> nat -> marked **)
+
+let chart_mark g c k =
+  (chart_state g c k).marking
+
+(** val chart_go : system -> profile_chart -> nat -> nat -> nat **)
+
+let chart_go g c k p =
+  profile_key g c.chart_mask c.chart_transition { marking = c.chart_start;
+    state = c.chart_seed } c.chart_data
+    (step_decoration g c.chart_mask c.chart_transition (chart_state g c k) p)
+
+(** val chart_rows : system -> profile_chart -> row list **)
+
+let chart_rows g c =
+  profile_rows g c.chart_mask c.chart_transition { marking = c.chart_start;
+    state = c.chart_seed } c.chart_data
+
+(** val chart_value : system -> profile_chart -> nat -> formula **)
+
+let chart_value g c k =
+  value (chart_rows g c) [] k
+
+(** val chart_colour : system -> profile_chart -> nat -> nat **)
+
+let chart_colour g c k =
+  colour (chart_state g c k).state
+
+(** val make_chart : system -> nat -> masking -> marked -> profile_chart **)
+
+let make_chart g root0 b s =
+  let p = simulation_profile g root0 b s in
+  { chart_mask = b; chart_start = s; chart_seed = (profile_seed g root0 b s);
+  chart_transition = (profile_advance g root0 b s); chart_data = p }
+
+(** val comparison_origins : equation list -> formula -> nat list **)
+
+let comparison_origins g a =
+  O :: (map (fun x -> S x) (body_sites g a))
+
+(** val origin_policy : masking -> formula -> formula -> nat -> masking **)
+
+let origin_policy b a p t =
+  if (&&) (is_greatest a) (negb (Nat.eqb t O)) then b else (a, p) :: b
+
+(** val make_origin_chart :
+    system -> nat -> masking -> formula -> formula -> marked -> nat ->
+    profile_chart **)
+
+let make_origin_chart g root0 b a p s = function
+| O -> make_chart g root0 (origin_policy b a p O) s
+| S n ->
+  let s0 = in_dec Nat.eq_dec n (body_sites g a) in
+  if s0
+  then make_chart g root0 (origin_policy b a p (S n)) (one_slot n)
+  else make_chart g root0 (origin_policy b a p O) s
+
+(** val colour_at : nat option list -> nat -> nat option **)
+
+let colour_at owners i =
+  nth i owners None
+
+(** val pool : nat -> nat list **)
+
+let pool capacity =
+  seq (S O) capacity
+
+(** val colours_used : nat option list -> nat list **)
+
+let colours_used owners =
+  flat_map (fun k -> match k with
+                     | Some r -> r :: []
+                     | None -> []) owners
+
+(** val available : nat -> nat option list -> nat option **)
+
+let available capacity owners =
+  find (fun r -> negb (has_nat r (colours_used owners))) (pool capacity)
+
+(** val inherited_colour :
+    equation -> nat -> nat option list -> (nat -> nat -> bool) -> nat -> nat
+    option **)
+
+let inherited_colour e p owners stops i =
+  match cyclic_parent e p i with
+  | Some j ->
+    (match colour_at owners j with
+     | Some r -> if stops j r then None else Some r
+     | None -> None)
   | None -> None
 
-(** val compile_accepted : equation list -> nat -> tree option **)
+(** val inherit_vector :
+    equation -> nat -> nat -> nat option list -> (nat -> nat -> bool) -> nat
+    option list **)
 
-let compile_accepted g i =
-  let g0 = endsequent g i in
-  (match finite_fold g i with
-   | Some p -> checked_tree g0 p
-   | None ->
-     (match direct (S (length g)) g i with
-      | Some p -> checked_tree g0 p
-      | None -> manuscript_convert g i))
+let inherit_vector e p width owners stops =
+  map (inherited_colour e p owners stops) (seq O width)
+
+(** val add_newborn :
+    nat -> nat option list -> bool -> nat option list * nat option **)
+
+let add_newborn capacity inherited = function
+| true ->
+  (match inherited with
+   | [] -> (inherited, None)
+   | y :: tail ->
+     (match y with
+      | Some _ -> (inherited, None)
+      | None ->
+        (match available capacity inherited with
+         | Some role -> (((Some role) :: tail), (Some role))
+         | None -> (inherited, None))))
+| false -> (inherited, None)
+
+(** val node_of : equation list -> marked -> equation **)
+
+let node_of g s =
+  equation_at g s.site
+
+(** val next_site : equation list -> marked -> nat -> nat **)
+
+let next_site g s p =
+  follow_port g { letter_node = s.site; letter_port = p }
+
+(** val next_width : equation list -> marked -> nat -> nat **)
+
+let next_width g s p =
+  length (equation_at g (next_site g s p)).lhs
+
+(** val new_stop :
+    equation list -> masking -> formula -> formula -> marked -> (nat -> bool)
+    -> nat -> nat -> bool **)
+
+let new_stop g b a p s old j r =
+  (&&) (blocked (keys (if old r then b else (a, p) :: b)) (node_of g s))
+    (Nat.eqb j O)
+
+(** val crosses_here :
+    equation list -> formula -> marked -> nat option list -> (nat -> bool) ->
+    bool **)
+
+let crosses_here g a s owners old =
+  match unfolded (node_of g s) with
+  | Some f ->
+    (match colour_at owners O with
+     | Some r -> (&&) (formula_eqb a f) (negb (old r))
+     | None -> false)
+  | None -> false
+
+(** val new_vector :
+    equation list -> masking -> formula -> formula -> marked -> nat -> nat
+    option list -> (nat -> bool) -> nat option list **)
+
+let new_vector g b a p s p0 owners old =
+  inherit_vector (node_of g s) p0 (next_width g s p0) owners
+    (new_stop g b a p s old)
+
+(** val advance_colours :
+    equation list -> masking -> formula -> formula -> marked -> nat -> nat
+    option list -> (nat -> bool) -> nat option list * nat option **)
+
+let advance_colours g b a p s p0 owners old =
+  add_newborn (max_width g) (new_vector g b a p s p0 owners old)
+    (crosses_here g a s owners old)
+
+type comparison_setup = { before_mask : masking; introduced : formula;
+                          proposed : formula; entry_mark : marked;
+                          negative_chart : profile_chart;
+                          positive_chart : (nat -> profile_chart) }
+
+(** val make_setup :
+    system -> nat -> masking -> formula -> formula -> marked ->
+    comparison_setup **)
+
+let make_setup g root0 b a p s =
+  { before_mask = b; introduced = a; proposed = p; entry_mark = s;
+    negative_chart = (make_chart g root0 b s); positive_chart = (fun t ->
+    make_origin_chart g root0 b a p s t) }
+
+type tagged_state = { neg_index : nat; colours : nat option list;
+                      tracks : (nat * nat) table0 }
+
+(** val tagged_state_dec : tagged_state -> tagged_state -> bool **)
+
+let tagged_state_dec x y =
+  let { neg_index = neg_index0; colours = colours0; tracks = tracks0 } = x in
+  let { neg_index = neg_index1; colours = colours1; tracks = tracks1 } = y in
+  if Nat.eq_dec neg_index0 neg_index1
+  then if list_eq_dec (fun x0 y0 ->
+            match x0 with
+            | Some a ->
+              (match y0 with
+               | Some n -> Nat.eq_dec a n
+               | None -> false)
+            | None -> (match y0 with
+                       | Some _ -> false
+                       | None -> true))
+            colours0 colours1
+       then list_eq_dec (fun x0 y0 ->
+              let (a, b) = x0 in
+              let (n, p) = y0 in
+              if Nat.eq_dec a n
+              then let (a0, b0) = b in
+                   let (n0, n1) = p in
+                   if Nat.eq_dec a0 n0 then Nat.eq_dec b0 n1 else false
+              else false) tracks0 tracks1
+       else false
+  else false
+
+(** val track_table :
+    nat list -> (nat -> nat * nat) -> (nat * (nat * nat)) list **)
+
+let track_table ks f =
+  map (fun k -> (k, (f k))) ks
+
+(** val track_at : tagged_state -> nat -> nat * nat **)
+
+let track_at v r =
+  get (O, O) v.tracks r
+
+(** val track_origin : tagged_state -> nat -> nat **)
+
+let track_origin v r =
+  fst (track_at v r)
+
+(** val track_index : tagged_state -> nat -> nat **)
+
+let track_index v r =
+  snd (track_at v r)
+
+(** val positive_names : equation list -> tagged_state -> nat list **)
+
+let positive_names g v =
+  filter (fun r -> has_nat r (colours_used v.colours)) (pool (max_width g))
+
+(** val tags_from : equation list -> marked -> nat option list **)
+
+let tags_from g s =
+  map (fun i -> if marked_at s i then Some (S O) else None)
+    (seq O (length (source_seq g s)))
+
+(** val left_mark : system -> comparison_setup -> tagged_state -> marked **)
+
+let left_mark g config v =
+  chart_mark g config.negative_chart v.neg_index
+
+(** val right_chart :
+    system -> comparison_setup -> tagged_state -> nat -> profile_chart **)
+
+let right_chart _ config v r =
+  config.positive_chart (track_origin v r)
+
+(** val right_mark :
+    system -> comparison_setup -> tagged_state -> nat -> marked **)
+
+let right_mark g config v r =
+  chart_mark g (right_chart g config v r) (track_index v r)
+
+(** val follows_old :
+    system -> comparison_setup -> tagged_state -> nat -> bool **)
+
+let follows_old _ config v r =
+  (&&) (is_greatest config.introduced) (negb (Nat.eqb (track_origin v r) O))
+
+(** val compare_ports :
+    system -> comparison_setup -> tagged_state -> nat list **)
+
+let compare_ports g config v =
+  if nonempty (left_mark g config v)
+  then ports_at g (left_mark g config v)
+  else []
+
+(** val state_entry : system -> comparison_setup -> tagged_state **)
+
+let state_entry g config =
+  let v = { neg_index = O; colours = (tags_from g config.entry_mark); tracks =
+    [] }
+  in
+  { neg_index = O; colours = v.colours; tracks =
+  (track_table (positive_names g v) (fun _ -> (O, O))) }
+
+(** val steps_tags :
+    system -> comparison_setup -> tagged_state -> nat -> nat option list * nat
+    option **)
+
+let steps_tags g config v p =
+  advance_colours g config.before_mask config.introduced config.proposed
+    (left_mark g config v) p v.colours (follows_old g config v)
+
+(** val advanced_left :
+    system -> comparison_setup -> tagged_state -> nat -> nat **)
+
+let advanced_left g config v p =
+  chart_go g config.negative_chart v.neg_index p
+
+(** val born_colour :
+    system -> comparison_setup -> tagged_state -> nat -> nat -> bool **)
+
+let born_colour g config v p r =
+  match snd (steps_tags g config v p) with
+  | Some c -> Nat.eqb c r
+  | None -> false
+
+(** val next_track :
+    system -> comparison_setup -> tagged_state -> nat -> nat -> nat * nat **)
+
+let next_track g config v p r =
+  if born_colour g config v p r
+  then ((S
+         (chart_mark g config.negative_chart (advanced_left g config v p)).site),
+         O)
+  else ((track_origin v r),
+         (chart_go g (right_chart g config v r) (track_index v r) p))
+
+(** val advanced_state :
+    system -> comparison_setup -> tagged_state -> nat -> tagged_state **)
+
+let advanced_state g config v p =
+  let v' = { neg_index = (advanced_left g config v p); colours =
+    (fst (steps_tags g config v p)); tracks = [] }
+  in
+  { neg_index = v'.neg_index; colours = v'.colours; tracks =
+  (track_table (positive_names g v') (next_track g config v p)) }
+
+(** val compare_successors :
+    system -> comparison_setup -> tagged_state -> tagged_state list **)
+
+let compare_successors g config v =
+  map (advanced_state g config v) (compare_ports g config v)
+
+(** val indexed_comparison :
+    system -> comparison_setup -> nat -> tagged_state list **)
+
+let indexed_comparison g c _ =
+  discover tagged_state_dec (compare_successors g c) (state_entry g c)
+
+(** val refine_rank : nat -> nat -> nat -> nat **)
+
+let refine_rank width rank0 v =
+  add (mul rank0 (add (mul (S (S O)) width) (S O))) (mul (S (S O)) v)
+
+(** val refined_arena : nat -> arena -> arena **)
+
+let refined_arena width a =
+  { ports = a.ports; roles = a.roles; present = a.present; continues =
+    a.continues; priority = (fun v r ->
+    refine_rank width (a.priority v r) v) }
+
+(** val formula_index : formula -> formula list -> nat **)
+
+let rec formula_index a = function
+| [] -> O
+| b :: fs0 -> if formula_eqb a b then O else S (formula_index a fs0)
+
+(** val aggregate : bool -> formula list -> formula **)
+
+let aggregate g fs =
+  if g then join_list fs else meet_list fs
+
+(** val aggregate_member : bool -> formula -> formula list -> directed **)
+
+let aggregate_member g a fs =
+  if g
+  then join_inj fs (formula_index a fs)
+  else meet_proj fs (formula_index a fs)
+
+(** val map_members : 'a1 list -> ('a1 -> __ -> 'a2) -> 'a2 list **)
+
+let rec map_members xs x =
+  match xs with
+  | [] -> []
+  | a :: xs0 -> (x a __) :: (map_members xs0 (fun x0 _ -> x x0 __))
+
+(** val aggregate_bound :
+    bool -> formula -> formula list -> (formula -> __ -> directed) -> directed **)
+
+let aggregate_bound g a fs p =
+  if g
+  then let ps = map_members fs (fun b _ -> p b __) in
+       reorder ((dual (join_list fs)) :: (a :: [])) (join_from fs a ps)
+  else let ps = map_members fs (fun b _ -> p b __) in
+       reorder ((dual a) :: ((meet_list fs) :: [])) (meet_into a fs ps)
+
+type projected = nat -> directed
+
+(** val project_expression :
+    bool -> (nat -> nat) -> expr -> formula table0 -> formula table0 ->
+    projected -> directed **)
+
+let project_expression g pi e s t p =
+  let src = fun k -> at_value s (pi k) in
+  if g
+  then map_ent (encode [] e) src (at_value t) p
+  else map_ent (encode [] e) (at_value t) src p
+
+type copyEquivalence = projected * projected
+
+type copied_block = { original_block : row list; duplicate_block : row list;
+                      greatest_block : bool }
+
+(** val fibre_values :
+    (nat -> nat) -> row list -> formula table0 -> nat -> formula list **)
+
+let fibre_values pi rs vals k =
+  map (fun r -> at_value vals r.name) (fibre rs pi k)
+
+(** val in_image : ('a1 -> formula) -> 'a1 list -> formula -> 'a1 **)
+
+let in_image f xs v =
+  let o = find (fun x -> formula_eqb (f x) v) xs in
+  (match o with
+   | Some x -> x
+   | None -> assert false (* absurd case *))
+
+(** val directed_flip : bool -> formula -> formula -> directed -> directed **)
+
+let directed_flip _ _ _ h =
+  h
+
+(** val copy_direction :
+    bool -> (nat -> nat) -> formula table0 -> formula table0 ->
+    copyEquivalence -> projected **)
+
+let copy_direction g _ _ _ =
+  if g then fst else snd
+
+(** val both_directions :
+    bool -> (nat -> nat) -> formula table0 -> formula table0 -> projected ->
+    projected -> copyEquivalence **)
+
+let both_directions g _ _ _ p q =
+  if g then (p, q) else (q, p)
+
+(** val directed_tabulate :
+    bool -> nat list -> (nat -> formula) -> (nat -> formula) -> formula table0
+    -> (nat -> __ -> directed) -> directedValues **)
+
+let directed_tabulate g ks _ _ env d j =
+  let s = in_dec Nat.eq_dec j ks in
+  if s then d j __ else directed_id g (at_value env j)
+
+(** val copy_block_solutions :
+    (nat -> nat) -> copied_block -> row list -> row list -> formula table0 ->
+    formula table0 -> (formula table0 -> formula table0 -> __ -> __ -> __ ->
+    copyEquivalence) -> copyEquivalence **)
+
+let copy_block_solutions pi block rs ts env env' inner =
+  let os = block.original_block in
+  let cs = block.duplicate_block in
+  let g = block.greatest_block in
+  let o = valuation (app os rs) env in
+  let c = valuation (app cs ts) env' in
+  let os_env = fun f -> app (tabulate (map (fun r -> r.name) os) f) env in
+  let cs_env = fun f -> app (tabulate (map (fun r -> r.name) cs) f) env' in
+  let orig = fun f -> valuation rs (os_env f) in
+  let copied = fun f -> valuation ts (cs_env f) in
+  let dup = fun f j -> f (pi j) in
+  let ix = fun f -> inner (os_env f) (cs_env (dup f)) __ __ __ in
+  let q = copied (dup (at_value o)) in
+  let oQ = ix (at_value o) in
+  let near = fun x ->
+    simultaneous_bound g cs ts env' (dup (at_value o)) (fun r _ ->
+      let r0 = lookup_row os (pi r.name) in
+      let step = directed_unfold g (app os rs) env r0 in
+      directed_trans g (dup (at_value o) r.name) (eval_expr r0.rhs o)
+        (eval_expr r.rhs
+          (valuation ts
+            (app (tabulate (map (fun r1 -> r1.name) cs) (dup (at_value o)))
+              env')))
+        step (project_expression g pi r.rhs o q (copy_direction g pi o q oQ)))
+      x
+  in
+  let fib = fibre_values pi cs c in
+  let m = fun j -> aggregate g (fib j) in
+  let u = orig m in
+  let v = copied (dup m) in
+  let uV = ix m in
+  let cmember = fun k -> aggregate_member g (at_value c k) (fib (pi k)) in
+  let cVdir = fun j ->
+    directed_params g ts (cs_env (at_value c)) (cs_env (dup m))
+      (directed_tabulate g (map (fun r -> r.name) cs) (at_value c) (dup m)
+        env' (fun k _ -> cmember k))
+      j
+  in
+  let farOuter = fun x ->
+    simultaneous_bound g os rs env m (fun r _ ->
+      aggregate_bound g
+        (eval_expr r.rhs
+          (valuation rs (app (tabulate (map (fun r0 -> r0.name) os) m) env)))
+        (fib r.name) (fun f _ ->
+        let s = in_image (fun z -> at_value c z.name) (fibre cs pi r.name) f
+        in
+        let unfold = directed_unfold g (app cs ts) env' s in
+        directed_trans g (at_value c s.name)
+          (eval_expr s.rhs (valuation (app cs ts) env'))
+          (eval_expr r.rhs
+            (valuation rs (app (tabulate (map (fun r0 -> r0.name) os) m) env)))
+          unfold
+          (directed_trans g (eval_expr s.rhs (valuation (app cs ts) env'))
+            (eval_expr s.rhs v)
+            (eval_expr r.rhs
+              (valuation rs
+                (app (tabulate (map (fun r0 -> r0.name) os) m) env)))
+            (directed_expression g s.rhs c v cVdir)
+            (project_expression (negb g) pi s.rhs u v
+              (copy_direction (negb g) pi (orig m) (copied (dup m)) uV)))))
+      x
+  in
+  let far = fun j ->
+    directed_flip g (at_value c j) (at_value o (pi j))
+      (directed_trans g (at_value c j) (m (pi j)) (at_value o (pi j))
+        (cmember j) (farOuter (pi j)))
+  in
+  let everywhere = fun sign p j ->
+    directed_trans sign (at_value o (pi j)) (at_value q j) (at_value c j)
+      (copy_direction sign pi o q oQ j)
+      (directed_params sign ts (cs_env (dup (at_value o)))
+        (cs_env (at_value c))
+        (directed_tabulate sign (map (fun r -> r.name) cs) (dup (at_value o))
+          (at_value c) env' p)
+        j)
+  in
+  both_directions g pi o c (everywhere g (fun x _ -> near x))
+    (everywhere (negb g) (fun j _ -> far j))
+
+(** val original_rows : (nat -> nat) -> copied_block list -> row list **)
+
+let original_rows _ bs =
+  flat_map (fun c -> c.original_block) bs
+
+(** val duplicate_rows : (nat -> nat) -> copied_block list -> row list **)
+
+let duplicate_rows _ bs =
+  flat_map (fun c -> c.duplicate_block) bs
+
+(** val copy_solutions :
+    (nat -> nat) -> copied_block list -> formula table0 -> formula table0 ->
+    copyEquivalence **)
+
+let rec copy_solutions pi bs env env' =
+  match bs with
+  | [] ->
+    ((fun j -> directed_id true (at_value env (pi j))), (fun j ->
+      directed_id false (at_value env (pi j))))
+  | a :: l0 ->
+    copy_block_solutions pi a (original_rows pi l0) (duplicate_rows pi l0) env
+      env' (fun s t _ _ _ -> copy_solutions pi l0 s t)
+
+type arena_rows = { arena_nodes : nat list; role_rows : (nat -> row list) }
+
+(** val coordinates : arena -> nat -> nat list **)
+
+let coordinates a v =
+  filter (a.present v) a.roles
+
+(** val base_value : arena -> arena_rows -> nat -> nat -> formula **)
+
+let base_value _ data r v =
+  value (data.role_rows r) [] v
+
+(** val base_row : arena -> arena_rows -> nat -> nat -> row **)
+
+let base_row _ data r v =
+  lookup_row (data.role_rows r) v
+
+(** val replace_inactive : nat list -> (nat -> formula) -> row -> row **)
+
+let replace_inactive live f z =
+  if member z.name live
+  then z
+  else { name = z.name; rank = z.rank; rhs = (Constant (f z.name)) }
+
+(** val systems_at :
+    arena -> arena_rows -> nat list -> (nat -> nat -> formula) -> nat -> row
+    list **)
+
+let systems_at _ data live f r =
+  map (replace_inactive live (f r)) (data.role_rows r)
+
+(** val values_at :
+    arena -> arena_rows -> nat list -> (nat -> nat -> formula) -> nat ->
+    (nat * formula) list **)
+
+let values_at a data live f r =
+  valuation (systems_at a data live f r) []
+
+type frame = { active_nodes : nat list;
+               stopped_formula : (nat -> nat -> formula);
+               recover : (nat -> nat -> arrow0 option) }
+
+(** val matrix : arena -> arena_rows -> frame -> nat -> row list **)
+
+let matrix a data p r =
+  systems_at a data p.active_nodes p.stopped_formula r
+
+(** val current :
+    arena -> arena_rows -> frame -> nat -> (nat * formula) list **)
+
+let current a data p r =
+  values_at a data p.active_nodes p.stopped_formula r
+
+(** val component : arena -> arena_rows -> frame -> nat -> nat -> formula **)
+
+let component a data p r v =
+  at_value (current a data p r) v
+
+type proof_at = derivation
+
+(** val row_output :
+    arena -> arena_rows -> (nat -> formula table0) -> nat -> nat -> formula **)
+
+let row_output a data vals r v =
+  eval_expr (base_row a data r v).rhs (vals r)
+
+type local_goal = derivation
+
+(** val frozen_nodes :
+    arena -> arena_rows -> frame -> nat list -> nat list **)
+
+let frozen_nodes _ _ p xs =
+  filter (fun k -> negb (member k xs)) p.active_nodes
+
+(** val exact_constants :
+    arena -> arena_rows -> frame -> nat list -> nat -> nat -> formula **)
+
+let exact_constants a data p xs r v =
+  if member v (frozen_nodes a data p xs)
+  then component a data p r v
+  else p.stopped_formula r v
+
+(** val exact_comparison :
+    arena -> arena_rows -> frame -> nat list -> nat -> equivalence **)
+
+let exact_comparison a data p xs r =
+  freeze_many_solution (frozen_nodes a data p xs) (matrix a data p r) []
+
+(** val included : nat list -> nat list -> bool **)
+
+let included xs ys =
+  let b = forallb (fun x -> member x ys) xs in if b then true else false
+
+(** val exact_recover :
+    arena -> arena_rows -> frame -> nat list -> nat -> nat -> arrow0 option **)
+
+let exact_recover a data p xs r v =
+  let s = included xs p.active_nodes in
+  if s
+  then option_map (fun q ->
+         arrow_trans
+           (at_value (values_at a data xs (exact_constants a data p xs) r) v)
+           (at_value (current a data p r) v) (base_value a data r v)
+           (snd (exact_comparison a data p xs r) v) q)
+         (p.recover r v)
+  else None
+
+(** val stop_exact : arena -> arena_rows -> frame -> nat list -> frame **)
+
+let stop_exact a data p xs =
+  { active_nodes = xs; stopped_formula = (exact_constants a data p xs);
+    recover = (exact_recover a data p xs) }
+
+(** val from_exact_frame :
+    arena -> arena_rows -> frame -> nat list -> nat -> proof_at -> proof_at **)
+
+let from_exact_frame a data p xs v =
+  rewrite_derivations (coordinates a v) (fun r ->
+    at_value (values_at a data xs (exact_constants a data p xs) r) v)
+    (fun r -> at_value (current a data p r) v) [] (fun r _ ->
+    snd (exact_comparison a data p xs r) v)
+
+(** val to_exact_frame :
+    arena -> arena_rows -> frame -> nat list -> nat -> proof_at -> proof_at **)
+
+let to_exact_frame a data p xs v =
+  rewrite_derivations (coordinates a v) (fun r ->
+    at_value (current a data p r) v) (fun r ->
+    at_value (values_at a data xs (exact_constants a data p xs) r) v) []
+    (fun r _ -> fst (exact_comparison a data p xs r) v)
+
+type port_rule =
+  nat -> __ -> (nat -> formula table0) -> __ -> (port -> __ -> __ ->
+  derivation) -> (port -> nat -> __ -> __ -> __ -> __ -> arrow0) -> local_goal
+
+(** val local_frame :
+    arena -> arena_rows -> port_rule -> frame -> nat -> (port -> __ -> __ ->
+    proof_at) -> local_goal **)
+
+let local_frame a data infer p v d =
+  infer v __ (current a data p) __ d (fun e r _ _ _ _ ->
+    let o = p.recover r e.target in
+    (match o with
+     | Some a0 -> a0
+     | None -> assert false (* absurd case *)))
+
+(** val fold_component :
+    arena -> arena_rows -> frame -> nat -> nat -> arrow0 **)
+
+let fold_component a data p v r =
+  snd (arrow_unfold (matrix a data p r) [] (base_row a data r v))
+
+(** val active_unfold :
+    arena -> arena_rows -> frame -> nat -> local_goal -> proof_at **)
+
+let active_unfold a data p v =
+  let w = fun r -> fold_component a data p v r in
+  rewrite_derivations (coordinates a v) (fun r ->
+    row_output a data (current a data p) r v) (fun r ->
+    component a data p r v) [] (fun r _ -> w r)
+
+(** val initial_constants : nat -> nat -> formula **)
+
+let initial_constants _ _ =
+  FZero
+
+(** val initial_recovery : arena -> arena_rows -> nat -> nat -> arrow0 **)
+
+let initial_recovery a data r v =
+  arrow_id (base_value a data r v)
+
+(** val initial_rows_frame : arena -> arena_rows -> frame **)
+
+let initial_rows_frame a data =
+  { active_nodes = data.arena_nodes; stopped_formula = initial_constants;
+    recover = (fun r v -> Some (initial_recovery a data r v)) }
+
+(** val context_except :
+    arena -> arena_rows -> frame -> nat -> nat -> formula list **)
+
+let context_except a data p z r =
+  map (fun q -> component a data p q z) (drop r (coordinates a z))
+
+(** val coinvariant :
+    arena -> arena_rows -> frame -> nat -> nat -> formula **)
+
+let coinvariant a data p z r =
+  dual (par_list (context_except a data p z r))
+
+(** val coin_constants :
+    arena -> arena_rows -> frame -> nat -> nat -> nat -> nat -> formula **)
+
+let coin_constants a data p z r q v =
+  if (&&) (Nat.eqb q r) (Nat.eqb v z)
+  then coinvariant a data p z r
+  else exact_constants a data p (drop z p.active_nodes) q v
+
+(** val coin_recover :
+    arena -> arena_rows -> frame -> nat -> nat -> nat -> nat -> arrow0 option **)
+
+let coin_recover a data p z r q v =
+  let s = Nat.eq_dec q r in
+  if s
+  then let s0 = Nat.eq_dec v z in
+       if s0
+       then None
+       else let s1 = in_dec Nat.eq_dec v p.active_nodes in
+            if s1
+            then None
+            else let s2 = bool_dec (a.present v q) true in
+                 if s2 then p.recover q v else None
+  else (stop_exact a data p (drop z p.active_nodes)).recover q v
+
+(** val stop_coin : arena -> arena_rows -> frame -> nat -> nat -> frame **)
+
+let stop_coin a data p z r =
+  { active_nodes = (drop z p.active_nodes); stopped_formula =
+    (coin_constants a data p z r); recover = (coin_recover a data p z r) }
+
+(** val coin_identity_frame :
+    arena -> arena_rows -> frame -> nat -> nat -> proof_at **)
+
+let coin_identity_frame a data p z r =
+  exchange_derivation
+    (map (fun q -> component a data (stop_coin a data p z r) q z)
+      (r :: (drop r (coordinates a z))))
+    (map (fun r0 -> component a data (stop_coin a data p z r) r0 z)
+      (coordinates a z))
+    (par_identity (context_except a data p z r))
+
+(** val coin_boundary_frame :
+    arena -> arena_rows -> frame -> nat -> nat -> nat -> proof_at -> proof_at **)
+
+let coin_boundary_frame _ _ _ _ _ _ h =
+  h
+
+type row_position = { before_row : row list; chosen_row : row;
+                      after_row : row list }
+
+(** val choose_row : nat -> row list -> row_position **)
+
+let rec choose_row k = function
+| [] -> assert false (* absurd case *)
+| a :: l0 ->
+  let s = Nat.eq_dec a.name k in
+  if s
+  then { before_row = []; chosen_row = a; after_row = l0 }
+  else let r = choose_row k l0 in
+       let { before_row = before_row0; chosen_row = chosen_row0; after_row =
+         after_row0 } = r
+       in
+       { before_row = (a :: before_row0); chosen_row = chosen_row0;
+       after_row = after_row0 }
+
+(** val fold_other_after_coin :
+    arena -> arena_rows -> frame -> nat -> nat -> nat -> arrow0 **)
+
+let fold_other_after_coin a data p z r q =
+  arrow_trans
+    (row_output a data (current a data (stop_coin a data p z r)) q z)
+    (row_output a data (current a data p) q z) (component a data p q z)
+    (arrow_expression (base_row a data q z).rhs
+      (current a data (stop_coin a data p z r) q) (current a data p q)
+      (snd (exact_comparison a data p (drop z p.active_nodes) q)))
+    (fold_component a data p z q)
+
+(** val finish_coin :
+    arena -> arena_rows -> frame -> nat -> nat -> local_goal -> proof_at **)
+
+let finish_coin a data p z r d =
+  let r0 = choose_row z (data.role_rows r) in
+  let { before_row = before_row0; chosen_row = chosen_row0; after_row =
+    after_row0 } = r0
+  in
+  let before =
+    map (replace_inactive p.active_nodes (p.stopped_formula r)) before_row0
+  in
+  let after =
+    map (replace_inactive p.active_nodes (p.stopped_formula r)) after_row0
+  in
+  let env = constant_parameters before [] in
+  let head = row_output a data (current a data (stop_coin a data p z r)) r z
+  in
+  let sides = drop r (coordinates a z) in
+  let g = context_except a data p z r in
+  let d0 =
+    exchange_derivation
+      (map (fun q ->
+        row_output a data (current a data (stop_coin a data p z r)) q z)
+        (coordinates a z))
+      (map (fun q ->
+        row_output a data (current a data (stop_coin a data p z r)) q z)
+        (r :: sides))
+      d
+  in
+  let d1 =
+    exchange_derivation (app g (head :: [])) (head :: g)
+      (rewrite_derivations (drop r (coordinates a z)) (fun q ->
+        row_output a data (current a data (stop_coin a data p z r)) q z)
+        (fun q -> component a data p q z) (head :: []) (fun q _ ->
+        fold_other_after_coin a data p z r q)
+        (exchange_derivation
+          (head :: (map (fun q ->
+                     row_output a data
+                       (current a data (stop_coin a data p z r)) q z)
+                     (drop r (coordinates a z))))
+          (app
+            (map (fun q ->
+              row_output a data (current a data (stop_coin a data p z r)) q z)
+              (drop r (coordinates a z)))
+            (head :: []))
+          d0))
+  in
+  let solve0 = coinduction_at_head chosen_row0 after env g in
+  exchange_derivation ((component a data p r z) :: g)
+    (map (fun r1 -> component a data p r1 z) (coordinates a z))
+    (reflexive_proper
+      (Obj.magic (fun x x0 x1 _ ->
+        reflexive_eq_dom_reflexive (flip_Reflexive (fun _ -> arrow_Reflexive))
+          x x0 x1))
+      __ ((at_value (current a data p r) z) :: g)
+      ((at_value (valuation (chosen_row0 :: after) env) z) :: g) __
+      (reflexive_proper
+        (Obj.magic (fun x x0 x1 _ ->
+          reflexive_eq_dom_reflexive
+            (flip_Reflexive (fun _ -> arrow_Reflexive)) x x0 x1))
+        __ ((at_value (valuation (chosen_row0 :: after) env) z) :: g)
+        ((at_value (valuation (chosen_row0 :: after) env) chosen_row0.name) :: g)
+        __ (solve0 d1)))
+
+(** val witness_algebra :
+    arena -> arena_rows -> port_rule -> equation_algebra **)
+
+let witness_algebra a data local =
+  { active = (Obj.magic (fun f -> f.active_nodes)); exact_pin =
+    (Obj.magic stop_exact a data); to_exact =
+    (Obj.magic (fun x x0 _ -> to_exact_frame a data x x0)); from_exact =
+    (Obj.magic (fun x x0 _ -> from_exact_frame a data x x0)); local_rule =
+    (Obj.magic (fun x x0 _ -> local_frame a data local x x0));
+    unfold_solution = (Obj.magic (fun x x0 _ -> active_unfold a data x x0));
+    coinvariant_pin = (Obj.magic stop_coin a data); coin_identity =
+    (Obj.magic (fun x x0 x1 _ -> coin_identity_frame a data x x0 x1));
+    coin_boundary =
+    (Obj.magic (fun x x0 x1 x2 _ _ -> coin_boundary_frame a data x x0 x1 x2));
+    coin_coinduction =
+    (Obj.magic (fun x x0 x1 _ -> finish_coin a data x x0 x1)) }
+
+(** val replay_witness :
+    arena -> arena_rows -> port_rule -> nat -> proof_at **)
+
+let replay_witness a data local v =
+  Obj.magic compile a (witness_algebra a data local)
+    (initial_rows_frame a data) v (fun _ _ _ _ -> assert false
+    (* absurd case *))
+
+(** val pair_nat_dec : (nat * nat) -> (nat * nat) -> bool **)
+
+let pair_nat_dec x y =
+  let (a, b) = x in
+  let (n, n0) = y in if Nat.eq_dec a n then Nat.eq_dec b n0 else false
+
+type comparison_graph =
+  tagged_state list
+  (* singleton inductive, whose constructor was CompareGraph *)
+
+(** val make_comparison_graph :
+    system -> comparison_setup -> nat -> comparison_graph **)
+
+let make_comparison_graph =
+  indexed_comparison
+
+(** val vertex_names :
+    system -> comparison_setup -> comparison_graph -> nat list **)
+
+let vertex_names _ _ graph =
+  seq O (length graph)
+
+(** val at_vertex :
+    system -> comparison_setup -> comparison_graph -> nat -> tagged_state **)
+
+let at_vertex g c graph v =
+  nth v graph (state_entry g c)
+
+(** val vertex_key :
+    system -> comparison_setup -> comparison_graph -> tagged_state -> nat **)
+
+let vertex_key _ _ graph v =
+  position tagged_state_dec v graph
+
+(** val role_pairs : system -> comparison_setup -> (nat * nat) list **)
+
+let role_pairs g c =
+  (O,
+    O) :: (list_prod (pool (max_width g)) (comparison_origins g c.introduced))
+
+(** val role_names : system -> comparison_setup -> nat list **)
+
+let role_names g c =
+  seq O (length (role_pairs g c))
+
+(** val role_pair : system -> comparison_setup -> nat -> nat * nat **)
+
+let role_pair g c r =
+  nth r (role_pairs g c) (O, O)
+
+(** val pair_key : system -> comparison_setup -> (nat * nat) -> nat **)
+
+let pair_key g c p =
+  position pair_nat_dec p (role_pairs g c)
+
+(** val positive_key :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat **)
+
+let positive_key g c graph v c0 =
+  pair_key g c (c0, (track_origin (at_vertex g c graph v) c0))
+
+(** val move_target :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat **)
+
+let move_target g c graph v p =
+  vertex_key g c graph (advanced_state g c (at_vertex g c graph v) p)
+
+(** val numbered_ports :
+    system -> comparison_setup -> comparison_graph -> port list **)
+
+let numbered_ports g c graph =
+  flat_map (fun v ->
+    map (fun p -> { source = v; index = p; target =
+      (move_target g c graph v p) })
+      (compare_ports g c (at_vertex g c graph v)))
+    (vertex_names g c graph)
+
+(** val role_present :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> bool **)
+
+let role_present g c graph v r =
+  (&&) (Nat.ltb v (length graph))
+    (if Nat.eqb r O
+     then true
+     else (match nth_error (role_pairs g c) r with
+           | Some p ->
+             let (c0, t) = p in
+             (&&) (has_nat c0 (positive_names g (at_vertex g c graph v)))
+               (Nat.eqb (track_origin (at_vertex g c graph v) c0) t)
+           | None -> false))
+
+(** val role_continue :
+    system -> comparison_setup -> comparison_graph -> nat -> port -> bool **)
+
+let role_continue g c graph r e =
+  (&&) (role_present g c graph e.target r)
+    (if Nat.eqb r O
+     then nonempty (left_mark g c (at_vertex g c graph e.target))
+     else negb
+            (born_colour g c (at_vertex g c graph e.source) e.index
+              (fst (role_pair g c r))))
+
+(** val canonical_chart :
+    system -> comparison_setup -> nat -> profile_chart **)
+
+let canonical_chart g c r =
+  if Nat.eqb r O
+  then c.negative_chart
+  else c.positive_chart (snd (role_pair g c r))
+
+(** val canonical_index :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat **)
+
+let canonical_index g c graph v r =
+  if Nat.eqb r O
+  then (at_vertex g c graph v).neg_index
+  else track_index (at_vertex g c graph v) (fst (role_pair g c r))
+
+(** val unrefined_priority :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat **)
+
+let unrefined_priority g c graph v r =
+  let c0 =
+    chart_colour g (canonical_chart g c r) (canonical_index g c graph v r)
+  in
+  if Nat.eqb r O then S c0 else c0
+
+(** val comparison_arena :
+    system -> comparison_setup -> comparison_graph -> arena **)
+
+let comparison_arena g c graph =
+  { ports = (numbered_ports g c graph); roles = (role_names g c); present =
+    (role_present g c graph); continues = (role_continue g c graph);
+    priority = (unrefined_priority g c graph) }
+
+(** val strict_arena :
+    system -> comparison_setup -> comparison_graph -> arena **)
+
+let strict_arena g c graph =
+  refined_arena (length graph) (comparison_arena g c graph)
+
+(** val edge_for :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> port **)
+
+let edge_for g c graph v p =
+  { source = v; index = p; target = (move_target g c graph v p) }
+
+(** val row_operand :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat ->
+    expr **)
+
+let row_operand g c graph v r p =
+  if role_continue g c graph r (edge_for g c graph v p)
+  then Reference (move_target g c graph v p)
+  else Constant FBot
+
+(** val row_projection :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat **)
+
+let row_projection g c graph r v =
+  if role_present g c graph v r
+  then canonical_index g c graph v r
+  else chart_count g (canonical_chart g c r)
+
+(** val at_rank : nat -> row list -> row list **)
+
+let at_rank p =
+  filter (fun r -> Nat.eqb r.rank p)
+
+(** val key_copy : nat -> (nat -> nat) -> (nat -> expr) -> nat -> row **)
+
+let key_copy width priority0 body v =
+  { name = v; rank = (refine_rank width (priority0 v) v); rhs = (body v) }
+
+(** val allowed : (nat -> nat) -> (nat -> bool) -> nat -> nat -> bool **)
+
+let allowed priority0 kept p v =
+  (&&) (kept v) (Nat.eqb (priority0 v) p)
+
+(** val copies_of :
+    nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> nat -> row list **)
+
+let copies_of width priority0 kept body p =
+  map (key_copy width priority0 body)
+    (filter (allowed priority0 kept p) (seq O width))
+
+(** val copies_on :
+    nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> nat list -> row
+    list **)
+
+let copies_on width priority0 kept body ps =
+  flat_map (copies_of width priority0 kept body) ps
+
+(** val all_copied :
+    nat -> nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list **)
+
+let all_copied width cap priority0 kept body =
+  copies_on width priority0 kept body (seq O cap)
+
+(** val copy_bucket :
+    nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list -> (nat
+    -> nat) -> nat -> copied_block **)
+
+let copy_bucket width priority0 kept body original _ p =
+  { original_block = (at_rank p original); duplicate_block =
+    (copies_of width priority0 kept body p); greatest_block = (Nat.even p) }
+
+(** val compare_grouped_copy :
+    nat -> nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list
+    -> (nat -> nat) -> copyEquivalence **)
+
+let compare_grouped_copy width cap priority0 kept body original pi =
+  let bs = map (copy_bucket width priority0 kept body original pi) (seq O cap)
+  in
+  copy_solutions pi bs [] []
+
+(** val dual_row : row -> row **)
+
+let dual_row r =
+  { name = r.name; rank = (S r.rank); rhs = (dual_expr r.rhs) }
+
+(** val source_rows : system -> comparison_setup -> nat -> row list **)
+
+let source_rows g c r =
+  let rows = chart_rows g (canonical_chart g c r) in
+  if Nat.eqb r O then map dual_row rows else rows
+
+(** val role_width : system -> comparison_setup -> comparison_graph -> nat **)
+
+let role_width _ _ =
+  length
+
+(** val priority_cap : system -> comparison_setup -> nat -> nat **)
+
+let priority_cap g c r =
+  S (fold_right Nat.max O (map (fun r0 -> r0.rank) (source_rows g c r)))
+
+(** val rhs_base :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> expr **)
+
+let rhs_base g c graph v r =
+  rhs_for g (canonical_chart g c r).chart_mask
+    (chart_mark g (canonical_chart g c r) (canonical_index g c graph v r))
+    (row_operand g c graph v r)
+
+(** val rhs_copy :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> expr **)
+
+let rhs_copy g c graph r v =
+  if Nat.eqb r O
+  then dual_expr (rhs_base g c graph v r)
+  else rhs_base g c graph v r
+
+(** val keep_row :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> bool **)
+
+let keep_row g c graph r v =
+  role_present g c graph v r
+
+(** val copied_role_rows :
+    system -> comparison_setup -> comparison_graph -> nat -> row list **)
+
+let copied_role_rows g c graph r =
+  all_copied (role_width g c graph) (priority_cap g c r) (fun v ->
+    unrefined_priority g c graph v r) (keep_row g c graph r)
+    (rhs_copy g c graph r)
+
+(** val compare_role :
+    system -> comparison_setup -> comparison_graph -> nat -> nat ->
+    copyEquivalence **)
+
+let compare_role g c graph _ r =
+  compare_grouped_copy (role_width g c graph) (priority_cap g c r) (fun v ->
+    unrefined_priority g c graph v r) (keep_row g c graph r)
+    (rhs_copy g c graph r) (source_rows g c r) (row_projection g c graph r)
+
+(** val row_arena_data :
+    system -> comparison_setup -> comparison_graph -> nat -> arena_rows **)
+
+let row_arena_data g c graph _ =
+  { arena_nodes = (vertex_names g c graph); role_rows =
+    (copied_role_rows g c graph) }
+
+(** val true_chart_value :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> formula **)
+
+let true_chart_value g c graph v r =
+  let x =
+    chart_value g (canonical_chart g c r) (canonical_index g c graph v r)
+  in
+  if Nat.eqb r O then dual x else x
+
+(** val base_to_chart :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat ->
+    arrow0 **)
+
+let base_to_chart g c graph root0 v r =
+  snd (compare_role g c graph root0 r) v
+
+(** val sides_at :
+    system -> comparison_setup -> comparison_graph -> nat -> nat list **)
+
+let sides_at g c graph v =
+  positive_names g (at_vertex g c graph v)
+
+(** val roles_at :
+    system -> comparison_setup -> comparison_graph -> nat -> nat list **)
+
+let roles_at g c graph v =
+  O :: (map (positive_key g c graph v) (sides_at g c graph v))
+
+(** val vals_at : (nat -> formula table0) -> nat -> nat -> formula **)
+
+let vals_at vals v r =
+  at_value (vals r) v
+
+(** val kept_input :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat ->
+    bool **)
+
+let kept_input g c graph v p c0 =
+  role_continue g c graph (positive_key g c graph v c0)
+    (edge_for g c graph v p)
+
+(** val no_fresh :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat ->
+    bool **)
+
+let no_fresh g c graph v p c0 =
+  negb (born_colour g c (at_vertex g c graph v) p c0)
+
+(** val left_piece :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat -> formula **)
+
+let left_piece g c graph vals v p =
+  if role_continue g c graph O (edge_for g c graph v p)
+  then vals_at vals (move_target g c graph v p) O
+  else FOne
+
+(** val right_piece :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat -> nat -> formula **)
+
+let right_piece g c graph vals v p c0 =
+  if kept_input g c graph v p c0
+  then vals_at vals (move_target g c graph v p) (positive_key g c graph v c0)
+  else FBot
+
+(** val fresh_piece :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat -> formula list **)
+
+let fresh_piece g c graph vals v p =
+  match snd (steps_tags g c (at_vertex g c graph v) p) with
+  | Some c0 ->
+    (vals_at vals (move_target g c graph v p)
+      (positive_key g c graph (move_target g c graph v p) c0)) :: []
+  | None -> []
+
+type premise_at = derivation
+
+(** val padded_premise :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> nat -> premise_at -> derivation **)
+
+let padded_premise g c graph _ vals v p d =
+  let j = move_target g c graph v p in
+  let b = nonempty (left_mark g c (at_vertex g c graph j)) in
+  if b
+  then exchange_derivation
+         (app (map (right_piece g c graph vals v p) (sides_at g c graph v))
+           ((vals_at vals j O) :: (fresh_piece g c graph vals v p)))
+         ((vals_at vals j O) :: (app
+                                  (map (right_piece g c graph vals v p)
+                                    (sides_at g c graph v))
+                                  (fresh_piece g c graph vals v p)))
+         (pad_roles (sides_at g c graph v) (kept_input g c graph v p)
+           (fun r ->
+           vals_at vals (move_target g c graph v p)
+             (positive_key g c graph v r))
+           ((vals_at vals j O) :: (fresh_piece g c graph vals v p))
+           (let live = filter (no_fresh g c graph v p) (sides_at g c graph j)
+            in
+            let use' = fun c0 -> vals_at vals j (positive_key g c graph j c0)
+            in
+            exchange_derivation
+              (app (map use' live)
+                ((vals_at vals j O) :: (fresh_piece g c graph vals v p)))
+              (app
+                (map (fun r ->
+                  vals_at vals (move_target g c graph v p)
+                    (positive_key g c graph v r))
+                  (filter (kept_input g c graph v p) (sides_at g c graph v)))
+                ((vals_at vals j O) :: (fresh_piece g c graph vals v p)))
+              (exchange_derivation
+                ((vals_at vals j O) :: (app (map use' live)
+                                         (fresh_piece g c graph vals v p)))
+                (app (map use' live)
+                  ((vals_at vals j O) :: (fresh_piece g c graph vals v p)))
+                (exchange_derivation
+                  ((vals_at vals j O) :: (map use' (sides_at g c graph j)))
+                  ((vals_at vals j O) :: (app (map use' live)
+                                           (fresh_piece g c graph vals v p)))
+                  (exchange_derivation
+                    (map (vals_at vals j)
+                      (coordinates (strict_arena g c graph) j))
+                    ((vals_at vals j O) :: (map use' (sides_at g c graph j)))
+                    d)))))
+  else exchange_derivation
+         (app (map (right_piece g c graph vals v p) (sides_at g c graph v))
+           (FOne :: []))
+         (FOne :: (app
+                    (map (right_piece g c graph vals v p)
+                      (sides_at g c graph v))
+                    []))
+         (pad_roles (sides_at g c graph v) (kept_input g c graph v p)
+           (fun r ->
+           vals_at vals (move_target g c graph v p)
+             (positive_key g c graph v r))
+           (FOne :: []) (Leaf (ROne, (FOne :: []))))
+
+(** val orient_formula : bool -> formula -> formula **)
+
+let orient_formula neg f =
+  if neg then dual f else f
+
+(** val scalar_rhs :
+    equation list -> masking -> marked -> bool -> (nat -> formula) -> formula **)
+
+let scalar_rhs g b s neg x =
+  let e = equation_at g s.site in
+  if nonempty s
+  then (match e.label with
+        | CFin r ->
+          (match r with
+           | RAx -> orient_formula neg (raw g b s)
+           | RTensor _ ->
+             let x0 = x O in
+             let x1 = x (S O) in
+             if eqb (owns s) neg then FPar (x0, x1) else FTensor (x0, x1)
+           | RWith ->
+             let x0 = x O in
+             let x1 = x (S O) in
+             if eqb (owns s) neg then FPlus (x0, x1) else FWith (x0, x1)
+           | ROne -> orient_formula neg (raw g b s)
+           | RTop -> orient_formula neg (raw g b s)
+           | RMu ->
+             (match unfolded e with
+              | Some a ->
+                (match assigned b a with
+                 | Some b0 ->
+                   if owns s
+                   then let x0 = x O in
+                        if neg then FTensor ((dual b0), x0) else FPar (b0, x0)
+                   else x O
+                 | None -> x O)
+              | None -> x O)
+           | _ -> x O)
+        | CNu ->
+          (match unfolded e with
+           | Some a ->
+             (match assigned b a with
+              | Some b0 ->
+                if owns s
+                then let x0 = x O in
+                     if neg then FTensor ((dual b0), x0) else FPar (b0, x0)
+                else x O
+              | None -> x O)
+           | None -> x O))
+  else orient_formula neg FBot
+
+(** val colour_dec : nat option -> nat option -> bool **)
+
+let colour_dec x y =
+  match x with
+  | Some a -> (match y with
+               | Some n -> Nat.eq_dec a n
+               | None -> false)
+  | None -> (match y with
+             | Some _ -> false
+             | None -> true)
+
+(** val minus_colour : nat option -> nat option list -> nat option list **)
+
+let minus_colour c cs =
+  filter (fun k -> if colour_dec c k then false else true) cs
+
+(** val binary_parts :
+    bool -> nat option -> (nat option -> formula) -> (nat option -> formula)
+    -> nat option -> formula **)
+
+let binary_parts tensor main l r key =
+  if colour_dec main key
+  then let x = l key in
+       let x0 = r key in if tensor then FTensor (x, x0) else FWith (x, x0)
+  else let x = l key in
+       let x0 = r key in if tensor then FPar (x, x0) else FPlus (x, x0)
+
+(** val assemble_binary :
+    bool -> nat option -> nat option list -> (nat option -> formula) -> (nat
+    option -> formula) -> derivation -> derivation -> derivation **)
+
+let assemble_binary tensor main colours0 l r l0 r0 =
+  let rest = minus_colour main colours0 in
+  exchange_derivation (map (binary_parts tensor main l r) (main :: rest))
+    (map (binary_parts tensor main l r) colours0)
+    (let s = colour_dec main main in
+     if s
+     then let left =
+            exchange_derivation (map l colours0) (map l (main :: rest)) l0
+          in
+          let right =
+            exchange_derivation (map r colours0) (map r (main :: rest)) r0
+          in
+          if tensor
+          then port_tensor rest (l main) (r main) l r left right
+          else port_with rest (l main) (r main) l r left right
+     else assert false (* absurd case *))
+
+(** val atom_roles :
+    system -> comparison_setup -> comparison_graph -> nat -> nat option list **)
+
+let atom_roles g c graph v =
+  None :: (map (fun x -> Some x) (sides_at g c graph v))
+
+(** val sequent_part :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat -> nat option -> formula **)
+
+let sequent_part g c graph vals v p = function
+| Some k -> right_piece g c graph vals v p k
+| None -> left_piece g c graph vals v p
+
+(** val mark_part :
+    system -> comparison_setup -> comparison_graph -> nat -> nat option ->
+    marked **)
+
+let mark_part g c graph v = function
+| Some k -> right_mark g c (at_vertex g c graph v) k
+| None -> left_mark g c (at_vertex g c graph v)
+
+(** val mask_part :
+    system -> comparison_setup -> comparison_graph -> nat -> nat option ->
+    masking **)
+
+let mask_part g c graph v = function
+| Some k ->
+  if follows_old g c (at_vertex g c graph v) k
+  then c.before_mask
+  else (c.introduced, c.proposed) :: c.before_mask
+| None -> c.before_mask
+
+(** val minus_part : nat option -> bool **)
+
+let minus_part = function
+| Some _ -> false
+| None -> true
+
+(** val marked_head :
+    system -> comparison_setup -> comparison_graph -> nat -> nat option **)
+
+let marked_head g c graph v =
+  colour_at (at_vertex g c graph v).colours O
+
+(** val shape_at :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat option -> formula **)
+
+let shape_at g c graph vals v c0 =
+  scalar_rhs g (mask_part g c graph v c0) (mark_part g c graph v c0)
+    (minus_part c0) (fun p -> sequent_part g c graph vals v p c0)
+
+type shape_proof = derivation
+
+(** val shape_to_goal :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> shape_proof -> local_goal **)
+
+let shape_to_goal g c graph root0 vals v d =
+  exchange_derivation
+    (map (fun r ->
+      row_output (strict_arena g c graph) (row_arena_data g c graph root0)
+        vals r v)
+      (roles_at g c graph v))
+    (map (fun r ->
+      row_output (strict_arena g c graph) (row_arena_data g c graph root0)
+        vals r v)
+      (coordinates (strict_arena g c graph) v))
+    d
+
+(** val slot_mask_witness :
+    masking -> formula -> formula -> formula -> arrow0 -> arrow0 **)
+
+let slot_mask_witness b a p f lift =
+  map_inst (mask_variable b a O f) (mask b a) p lift
+
+(** val left_at :
+    system -> comparison_setup -> comparison_graph -> nat -> marked **)
+
+let left_at g c graph v =
+  left_mark g c (at_vertex g c graph v)
+
+(** val equation_for :
+    system -> comparison_setup -> comparison_graph -> nat -> equation **)
+
+let equation_for g c graph v =
+  equation_at g (left_at g c graph v).site
+
+(** val rule_for :
+    system -> comparison_setup -> comparison_graph -> nat -> crule **)
+
+let rule_for g c graph v =
+  (equation_for g c graph v).label
+
+type premise_family = nat -> __ -> premise_at
+
+type colour_premise = derivation
+
+(** val arrange_premise :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> nat -> premise_family -> colour_premise **)
+
+let arrange_premise g c graph root0 vals v p f =
+  padded_premise g c graph root0 vals v p (f p __)
+
+(** val no_birth_premise :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> nat -> premise_family -> derivation **)
+
+let no_birth_premise =
+  arrange_premise
+
+(** val empty_shape :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> shape_proof **)
+
+let empty_shape _ _ _ _ _ _ =
+  Leaf (ROne, (FOne :: []))
+
+(** val binary_shape :
+    system -> comparison_setup -> comparison_graph -> nat -> bool -> (nat ->
+    formula table0) -> nat -> premise_family -> shape_proof **)
+
+let binary_shape g c graph root0 tensor vals v prem =
+  let left = no_birth_premise g c graph root0 vals v O prem in
+  let right = no_birth_premise g c graph root0 vals v (S O) prem in
+  assemble_binary tensor (marked_head g c graph v) (atom_roles g c graph v)
+    (sequent_part g c graph vals v O) (sequent_part g c graph vals v (S O))
+    left right
+
+(** val unary_shape :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> premise_family -> shape_proof **)
+
+let unary_shape g c graph root0 vals v prem =
+  no_birth_premise g c graph root0 vals v O prem
+
+(** val leaf_shape :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> arrow0 -> shape_proof **)
+
+let leaf_shape g c graph _ _ v lift =
+  let old_slots = (left_at g c graph v).slots in
+  let owner = colour_at (at_vertex g c graph v).colours in
+  let f = fun j -> nth j (source_seq g (left_at g c graph v)) FZero in
+  let input = fun j -> mask c.before_mask (f j) in
+  let output = fun k j -> mask (mask_part g c graph v (Some k)) (f j) in
+  let each = fun k i ->
+    let b = follows_old g c (at_vertex g c graph v) k in
+    if b
+    then arrow_id (mask c.before_mask (f i))
+    else slot_mask_witness c.before_mask c.introduced c.proposed (f i) lift
+  in
+  port_leaf old_slots (sides_at g c graph v) owner input output
+    (fun k i _ _ -> each k i)
+
+type reverse_input = port -> nat -> __ -> __ -> __ -> __ -> arrow0
+
+type birth_proofs = nat -> __ -> arrow0
+
+(** val side_rest :
+    system -> comparison_setup -> comparison_graph -> nat -> nat -> nat option
+    list **)
+
+let side_rest g c graph v k =
+  map (fun x -> Some x) (drop k (sides_at g c graph v))
+
+(** val focus_premise :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> nat -> premise_family -> derivation **)
+
+let focus_premise g c graph root0 vals v k p =
+  exchange_derivation
+    (app (map (sequent_part g c graph vals v O) (atom_roles g c graph v))
+      (fresh_piece g c graph vals v O))
+    (app
+      (map (sequent_part g c graph vals v O) (None :: ((Some
+        k) :: (side_rest g c graph v k))))
+      (fresh_piece g c graph vals v O))
+    (arrange_premise g c graph root0 vals v O p)
+
+(** val finish_focus :
+    system -> comparison_setup -> comparison_graph -> (nat -> formula table0)
+    -> nat -> nat -> formula -> formula -> derivation -> shape_proof **)
+
+let finish_focus g c graph vals v k _ _ d =
+  exchange_derivation
+    (map (shape_at g c graph vals v) (None :: ((Some
+      k) :: (side_rest g c graph v k))))
+    (map (shape_at g c graph vals v) (atom_roles g c graph v)) d
+
+(** val unchanged_fix :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> premise_family -> shape_proof **)
+
+let unchanged_fix g c graph root0 vals v prem =
+  no_birth_premise g c graph root0 vals v O prem
+
+(** val recover_birth :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> nat -> reverse_input -> birth_proofs -> arrow0 **)
+
+let recover_birth g c graph root0 vals v n back birth =
+  let j = move_target g c graph v O in
+  let r = positive_key g c graph j n in
+  arrow_trans (vals_at vals j r)
+    (base_value (strict_arena g c graph) (row_arena_data g c graph root0) r
+      (edge_for g c graph v O).target)
+    c.proposed (back (edge_for g c graph v O) r __ __ __ __)
+    (arrow_trans
+      (base_value (strict_arena g c graph) (row_arena_data g c graph root0) r
+        (edge_for g c graph v O).target)
+      (true_chart_value g c graph j r) c.proposed
+      (base_to_chart g c graph root0 j r)
+      (let i = (left_at g c graph j).site in birth i __))
+
+(** val fix_shape :
+    system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+    table0) -> nat -> premise_family -> reverse_input -> birth_proofs ->
+    shape_proof **)
+
+let fix_shape g c graph root0 vals v prem back birth =
+  let o = unfolded (equation_for g c graph v) in
+  (match o with
+   | Some f ->
+     let o0 = marked_head g c graph v in
+     (match o0 with
+      | Some n ->
+        let o1 = assigned c.before_mask f in
+        (match o1 with
+         | Some f0 ->
+           let d = focus_premise g c graph root0 vals v n prem in
+           finish_focus g c graph vals v n (FTensor ((dual f0),
+             (sequent_part g c graph vals v O None))) (FPar (f0,
+             (sequent_part g c graph vals v O (Some n))))
+             (port_blocked f0 (sequent_part g c graph vals v O None)
+               (sequent_part g c graph vals v O (Some n))
+               (map (sequent_part g c graph vals v O)
+                 (side_rest g c graph v n))
+               d)
+         | None ->
+           let b =
+             (&&) (formula_eqb f c.introduced)
+               (negb (follows_old g c (at_vertex g c graph v) n))
+           in
+           if b
+           then let o2 = snd (steps_tags g c (at_vertex g c graph v) O) in
+                (match o2 with
+                 | Some n0 ->
+                   let d = focus_premise g c graph root0 vals v n prem in
+                   let into =
+                     recover_birth g c graph root0 vals v n0 back birth
+                   in
+                   finish_focus g c graph vals v n
+                     (sequent_part g c graph vals v O None) (FPar (c.proposed,
+                     (sequent_part g c graph vals v O (Some n))))
+                     (exchange_derivation ((FPar (c.proposed,
+                       (sequent_part g c graph vals v O (Some n)))) :: (
+                       (sequent_part g c graph vals v O None) :: (map
+                                                                   (sequent_part
+                                                                    g c graph
+                                                                    vals v O)
+                                                                   (side_rest
+                                                                    g c graph
+                                                                    v n))))
+                       ((sequent_part g c graph vals v O None) :: ((FPar
+                       (c.proposed,
+                       (sequent_part g c graph vals v O (Some n)))) :: 
+                       (map (sequent_part g c graph vals v O)
+                         (side_rest g c graph v n))))
+                       (port_birth
+                         (vals_at vals (move_target g c graph v O)
+                           (positive_key g c graph (move_target g c graph v O)
+                             n0))
+                         c.proposed (sequent_part g c graph vals v O (Some n))
+                         ((sequent_part g c graph vals v O None) :: (map
+                                                                    (sequent_part
+                                                                    g c graph
+                                                                    vals v O)
+                                                                    (side_rest
+                                                                    g c graph
+                                                                    v n)))
+                         into
+                         (exchange_derivation
+                           ((sequent_part g c graph vals v O None) :: (
+                           (sequent_part g c graph vals v O (Some n)) :: 
+                           (app
+                             (map (sequent_part g c graph vals v O)
+                               (side_rest g c graph v n))
+                             ((vals_at vals (move_target g c graph v O)
+                                (positive_key g c graph
+                                  (move_target g c graph v O) n0)) :: []))))
+                           ((vals_at vals (move_target g c graph v O)
+                              (positive_key g c graph
+                                (move_target g c graph v O) n0)) :: (
+                           (sequent_part g c graph vals v O (Some n)) :: (
+                           (sequent_part g c graph vals v O None) :: 
+                           (map (sequent_part g c graph vals v O)
+                             (side_rest g c graph v n)))))
+                           d)))
+                 | None -> assert false (* absurd case *))
+           else unchanged_fix g c graph root0 vals v prem)
+      | None -> unchanged_fix g c graph root0 vals v prem)
+   | None -> unchanged_fix g c graph root0 vals v prem)
+
+(** val comparison_local :
+    system -> comparison_setup -> comparison_graph -> nat -> arrow0 ->
+    birth_proofs -> nat -> (nat -> formula table0) -> (port -> __ -> __ ->
+    derivation) -> (port -> nat -> __ -> __ -> __ -> __ -> arrow0) ->
+    local_goal **)
+
+let comparison_local g c graph root0 lift birth v vals d back =
+  let prem = fun p -> d (edge_for g c graph v p) __ __ in
+  shape_to_goal g c graph root0 vals v
+    (let b = nonempty (left_at g c graph v) in
+     if b
+     then let c0 = rule_for g c graph v in
+          (match c0 with
+           | CFin r ->
+             (match r with
+              | RAx -> leaf_shape g c graph root0 vals v lift
+              | RCut (_, _) -> assert false (* absurd case *)
+              | RTensor _ ->
+                binary_shape g c graph root0 true vals v (fun p _ -> prem p)
+              | RWith ->
+                binary_shape g c graph root0 false vals v (fun p _ -> prem p)
+              | ROne -> leaf_shape g c graph root0 vals v lift
+              | RTop -> leaf_shape g c graph root0 vals v lift
+              | RMu ->
+                fix_shape g c graph root0 vals v (fun p _ -> prem p) back
+                  birth
+              | RCoind _ -> assert false (* absurd case *)
+              | _ -> unary_shape g c graph root0 vals v (fun p _ -> prem p))
+           | CNu ->
+             fix_shape g c graph root0 vals v (fun p _ -> prem p) back birth)
+     else empty_shape g c graph root0 vals v)
+
+(** val replay_checked :
+    system -> comparison_setup -> comparison_graph -> nat -> arrow0 ->
+    birth_proofs -> proof_at **)
+
+let replay_checked g c graph root0 lift birth =
+  replay_witness (strict_arena g c graph) (row_arena_data g c graph root0)
+    (fun x _ x0 _ -> comparison_local g c graph root0 lift birth x x0) O
+
+(** val comparison_from_replay :
+    system -> comparison_setup -> comparison_graph -> nat -> proof_at ->
+    arrow0 **)
+
+let comparison_from_replay g c graph root0 proofTree =
+  let r = positive_key g c graph O (S O) in
+  let d =
+    exchange_derivation
+      (map (fun r0 ->
+        component (strict_arena g c graph) (row_arena_data g c graph root0)
+          (initial_rows_frame (strict_arena g c graph)
+            (row_arena_data g c graph root0))
+          r0 O)
+        (coordinates (strict_arena g c graph) O))
+      (map (fun r0 ->
+        component (strict_arena g c graph) (row_arena_data g c graph root0)
+          (initial_rows_frame (strict_arena g c graph)
+            (row_arena_data g c graph root0))
+          r0 O)
+        (O :: (r :: [])))
+      proofTree
+  in
+  let first0 = base_to_chart g c graph root0 O O in
+  let second = base_to_chart g c graph root0 O r in
+  let f =
+    rewrite_derivation
+      (base_value (strict_arena g c graph) (row_arena_data g c graph root0) O
+        O)
+      (dual (chart_value g c.negative_chart O))
+      ((base_value (strict_arena g c graph) (row_arena_data g c graph root0) r
+         O) :: [])
+      first0 d
+  in
+  let fF =
+    exchange_derivation
+      ((dual (chart_value g c.negative_chart O)) :: ((base_value
+                                                       (strict_arena g c
+                                                         graph)
+                                                       (row_arena_data g c
+                                                         graph root0)
+                                                       r O) :: []))
+      ((base_value (strict_arena g c graph) (row_arena_data g c graph root0) r
+         O) :: ((dual (chart_value g c.negative_chart O)) :: []))
+      f
+  in
+  let d0 =
+    rewrite_derivation
+      (base_value (strict_arena g c graph) (row_arena_data g c graph root0) r
+        O)
+      (chart_value g (c.positive_chart O) O)
+      ((dual (chart_value g c.negative_chart O)) :: []) second fF
+  in
+  reorder
+    ((dual (chart_value g c.negative_chart O)) :: ((chart_value g
+                                                     (c.positive_chart O) O) :: []))
+    d0
+
+(** val configured :
+    system -> nat -> masking -> formula -> formula -> marked ->
+    comparison_setup **)
+
+let configured =
+  make_setup
+
+(** val comparison_on :
+    system -> nat -> masking -> formula -> formula -> marked ->
+    comparison_graph **)
+
+let comparison_on g root0 b a p s =
+  make_comparison_graph g (configured g root0 b a p s) root0
+
+(** val transfer_from_comparison :
+    system -> nat -> masking -> formula -> formula list -> formula -> marked
+    -> arrow0 -> (nat -> __ -> arrow0) -> arrow0 **)
+
+let transfer_from_comparison g root0 b a _ p s lift birth =
+  let c = configured g root0 b a p s in
+  let graph = comparison_on g root0 b a p s in
+  let b0 = nonempty s in
+  if b0
+  then let b1 = fun i -> birth i __ in
+       comparison_from_replay g c graph root0
+         (replay_checked g c graph root0 lift (fun i _ -> b1 i))
+  else arrow_id FBot
+
+(** val simulate_cutfree_binders : system -> nat -> tree **)
+
+let simulate_cutfree_binders g root0 =
+  let d =
+    assemble_witness g root0 (fun x x0 x1 x2 x3 _ _ _ ->
+      transfer_from_comparison g root0 x x0 x1 x2 x3)
+  in
+  reorder (endsequent g root0) d
+
+(** val translate_acyclic : system -> nat -> tree **)
+
+let translate_acyclic g i =
+  let o = finite_fold g i in
+  (match o with
+   | Some t -> t
+   | None -> assert false (* absurd case *))
+
+(** val translate_cutfree : system -> nat -> tree **)
+
+let translate_cutfree g i =
+  let s = list_eq_dec formula_dec (binder_order g) [] in
+  if s then translate_acyclic g i else simulate_cutfree_binders g i
+
+(** val translate_with_normalization : system -> nat -> tree **)
+
+let translate_with_normalization g i =
+  let l = cut_formulas g in
+  (match l with
+   | [] -> translate_cutfree g i
+   | f :: l0 ->
+     let gen = fresh_generators g (f :: l0) in
+     let expanded = cut_resource_system g gen in
+     let s = translate_cutfree expanded i in
+     reorder (endsequent g i) (cut_on (resource gen) s (discharge gen)))
+
+(** val translate_normalizing_with_monitor : system -> nat -> tree **)
+
+let translate_normalizing_with_monitor =
+  translate_with_normalization
+
+(** val translate_full_with_monitor : system -> nat -> tree **)
+
+let translate_full_with_monitor =
+  translate_normalizing_with_monitor
+
+(** val translate_by_replay : system -> nat -> tree **)
+
+let translate_by_replay g root0 =
+  let o = direct (S (length g)) g root0 in
+  (match o with
+   | Some t -> t
+   | None -> translate_full_with_monitor g root0)
+
+(** val convert_on_verdict : system -> nat -> bool -> tree option **)
+
+let convert_on_verdict g root0 = function
+| true -> Some (translate_by_replay g root0)
+| false -> None
+
+(** val convert_full_checked : equation list -> nat -> tree option **)
+
+let convert_full_checked g root0 =
+  convert_on_verdict g root0 (progressingb g root0)

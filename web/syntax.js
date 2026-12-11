@@ -161,6 +161,7 @@ q11 : |- (mu X. (X & X)), (nu X. X), (nu X. X) = ex[1](q0)`;
     {name:"Two clocks", source:twoClockEquations},
     {name:"Single ν-loop", source:"s : |- nu X. X = nu(s)"},
     {name:"Tensor of two identities", source:"s : |- a * b, ~a, ~b = tensor[1](p, q)\np : |- a, ~a = ax\nq : |- b, ~b = ax"},
+    {name:"Cut on a ν-cycle", source:"s : |- nu X. X = nu(k)\nk : |- nu X. X = cut[1,bot](body,u)\nbody : |- bot, nu X. X = bot(s)\nu : |- 1 = one"},
     {name:"Non-progressing μ-loop", source:"s : |- mu X. X = mu(s)"}
   ];
   host.MuSyntax = { parseDocument, InputError, examples };

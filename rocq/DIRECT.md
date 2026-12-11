@@ -2,6 +2,8 @@
 
 Prepared for Anupam Das by ChatGPT.
 
+This guide describes the earlier compiler. The [current verification guide](WITNESSES.md) specifies the proof-producing Rocq simulation and the extracted entry point used by the workbench.
+
 `DirectedConversion.directed_convert` consumes a finite system of proof equations and a root index. It first checks the source with `progressingb`. Internally, `compile_accepted` can replay a finite region or close a simple return using its side context. Otherwise it computes an inductive proof by the construction in the manuscript. `manuscript_convert` exercises that construction directly. Both entry points return `Some t` only after checking the entire tree and comparing its conclusion to the source. [DirectedConversion.v](DirectedConversion.v)
 
 | Stage | Executable definition |

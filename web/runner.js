@@ -6,7 +6,7 @@
     report({status: "working", message: "Checking rule instances and progress on reachable loops…"});
     const ready = JSON.parse(engine.muPrepare(JSON.stringify(graph)));
     if (ready.status !== "ready") return ready;
-    report({status: "working", message: "Compiling an inductive proof from the equations…"});
+    report({status: "working", message: "Constructing an inductive proof from the equations…"});
     return JSON.parse(engine.muConvert());
   }
   if (typeof module === "object" && module.exports) module.exports = runProof;

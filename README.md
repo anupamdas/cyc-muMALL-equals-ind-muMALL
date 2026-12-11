@@ -8,7 +8,7 @@ Lean verifies the translation from cyclic proofs to inductive proofs, with cut a
 
 The repository's workbench typesets named cyclic equations and the resulting inductive proof. Run the browser interface locally with `python3 -m http.server --directory web 8000` or use the same extracted program with `node rocq/translate.cjs`.
 
-The Rocq converter constructs proofs from the cyclic equations, including coinvariants from prioritized fixed-point equations. The browser and CLI use the automatically extracted code and check every derivation before returning it. General totality of this implementation remains an open theorem in Rocq. A two-clock example shows that choosing a progressing thread on every arbitrary branch from a finite progress check would imply the limited principle of omniscience. [Rocq verification guide](rocq/README.md) · [Construction and extraction](rocq/DIRECT.md) · [Two-clock example](rocq/PROGRESS.md)
+Rocq verifies the full simulation for finite systems of progressing cyclic equations, including cuts, given finite reachability and lasso correctness of the executable parity monitor. It constructs a checked inductive tree with the original endsequent. The browser and CLI run the automatically extracted program. [Rocq verification guide](rocq/WITNESSES.md) · [Build and input syntax](rocq/README.md) · [Two-clock example](rocq/PROGRESS.md)
 
 ## Manuscript and formalization
 
@@ -17,6 +17,8 @@ The Rocq converter constructs proofs from the cyclic equations, including coinva
 - The unconditional theorem `MuMALL.cyclicToInductive` is defined in [ConcreteMonitor.lean](determinization/ConcreteMonitor.lean). Its [axiom audit](audit/full.txt) reports `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Build and check
+
+Run `make -C rocq witnesses` to check the Rocq proofs and extract and test the OCaml converter. Run `make -C rocq engine` to rebuild the browser bundle.
 
 With Elan installed, run the core check from the repository root. This build pins Lean 4.19.0 and takes finite Büchi determinization as a theorem parameter.
 
@@ -36,4 +38,4 @@ lake env lean Audit.lean
 ## Contributors
 
 - **Anupam Das** guided the project.
-- **ChatGPT** developed the cyclic-to-inductive argument, drafted and revised the manuscript, and produced the Lean mechanization and verification guide under Anupam Das’s guidance. The [manuscript](paper/regular-tree-proof.pdf) includes an AI declaration.
+- **ChatGPT** developed the cyclic-to-inductive argument, drafted and revised the manuscript, and produced the Lean and Rocq mechanizations and verification guides under Anupam Das’s guidance. The [manuscript](paper/regular-tree-proof.pdf) includes an AI declaration.

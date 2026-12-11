@@ -1,4 +1,6 @@
 
+type __ = Obj.t
+
 val implb : bool -> bool -> bool
 
 val negb : bool -> bool
@@ -38,6 +40,31 @@ val sub : nat -> nat -> nat
 val bool_dec : bool -> bool -> bool
 
 val eqb : bool -> bool -> bool
+
+type ('a, 'b) arrow = 'a -> 'b
+
+type ('a, 'r) reflexive = 'a -> 'r
+
+val flip_Reflexive : ('a1, 'a2) reflexive -> ('a1, 'a2) reflexive
+
+val arrow_Reflexive_obligation_1 : ('a1, 'a1) arrow
+
+val arrow_Reflexive : (__, __) arrow
+
+type ('a, 'r) proper = 'r
+
+type ('a, 'r) properProxy = 'r
+
+type ('a, 'b, 'r, 'x) respectful = 'a -> 'a -> 'r -> 'x
+
+val reflexive_eq_dom_reflexive :
+  ('a1, 'a2) reflexive -> ('a3 -> 'a1) -> 'a3 -> 'a3 -> 'a2
+
+val reflexive_partial_app_morphism :
+  ('a1 -> 'a2) -> ('a1 -> 'a2, ('a1, 'a2, 'a3, 'a4) respectful) proper -> 'a1
+  -> ('a1, 'a3) properProxy -> ('a2, 'a4) proper
+
+val reflexive_proper : ('a1, 'a2) reflexive -> 'a1 -> ('a1, 'a2) proper
 
 module Nat :
  sig
@@ -80,15 +107,13 @@ val in_dec : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> bool
 
 val nth_error : 'a1 list -> nat -> 'a1 option
 
-val remove : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> 'a1 list
-
 val rev : 'a1 list -> 'a1 list
+
+val concat : 'a1 list list -> 'a1 list
 
 val list_eq_dec : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> bool
 
 val flat_map : ('a1 -> 'a2 list) -> 'a1 list -> 'a2 list
-
-val fold_left : ('a1 -> 'a2 -> 'a1) -> 'a2 list -> 'a1 -> 'a1
 
 val fold_right : ('a2 -> 'a1 -> 'a1) -> 'a1 -> 'a2 list -> 'a1
 
@@ -221,6 +246,8 @@ module FiniteReach :
   val absent : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 -> bool
 
   val fresh : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> 'a1 list
+
+  val fresh_batch : ('a1 -> 'a1 -> bool) -> 'a1 list -> 'a1 list -> 'a1 list
 
   val gather :
     ('a1 -> 'a1 -> bool) -> 'a1 list -> ('a1 -> 'a1 list) -> 'a1 list -> 'a1
@@ -537,8 +564,6 @@ val encode : nat list -> expr -> formula
 
 val dual_expr : expr -> expr
 
-val rename_expr : (nat -> nat) -> expr -> expr
-
 val eval_expr : expr -> formula table0 -> formula
 
 val expr_map :
@@ -589,35 +614,9 @@ val block_bound :
   bool -> row list -> row list -> formula table0 -> formula table0 -> tree
   table0 -> tree table0
 
-val among : nat -> nat list -> bool
-
-val without_keys : nat list -> row list -> row list
-
-val without : nat -> row list -> row list
-
-val values_of : nat list -> formula table0 -> (nat * formula) list
-
-val pin_block :
-  bool -> row list -> formula table0 -> nat list -> tree table0 * tree table0
-
-val pin_exact_many :
-  row list -> formula table0 -> nat list -> tree table0 * tree table0
-
 val lookup_row : row list -> nat -> row
 
-val block_of : nat -> row list -> row list
-
-val after_block : nat -> row list -> row list
-
-val duplicate : (nat -> nat) -> row list -> formula table0 -> formula table0
-
 val fibre : row list -> (nat -> nat) -> nat -> row list
-
-val index_of_row : nat -> row list -> nat
-
-val copy_values :
-  nat -> row list -> row list -> (nat -> nat) -> formula table0 -> formula
-  table0 -> tree table0 * tree table0
 
 type masking = (formula * formula) list
 
@@ -655,40 +654,9 @@ type decoration = { marking : marked; state : monitor }
 
 val decoration_dec : decoration -> decoration -> bool
 
-val layer :
-  ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> ('a1 list * 'a1 list) -> 'a1
-  list * 'a1 list
-
-val layers :
-  ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> ('a1 list * 'a1 list) ->
-  'a1 list * 'a1 list
-
-val explore :
-  ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> nat -> 'a1 -> 'a1 list
-
 val position : ('a1 -> 'a1 -> bool) -> 'a1 -> 'a1 list -> nat
 
-val monitor_bits : nat -> nat
-
-val profile_bits : equation list -> buchi -> nat
-
 val rhs_for : equation list -> masking -> marked -> (nat -> expr) -> expr
-
-type profile = { states : decoration list; transitions : nat list table0;
-                 rows : row list; solution : formula table0 }
-
-val get_dec : profile -> nat -> decoration
-
-val mark_at : profile -> nat -> marked
-
-val next_at : profile -> nat -> nat -> nat
-
-val profile_value : profile -> nat -> formula
-
-val profile_rank : profile -> nat -> nat
-
-val make_profile :
-  equation list -> masking -> bool option -> marked -> profile
 
 val insert_binder : formula -> formula list -> formula list
 
@@ -698,15 +666,17 @@ val body_sites : equation list -> formula -> nat list
 
 val one_slot : nat -> marked
 
-val parity_policy : equation list -> nat -> masking -> marked -> bool option
-
-val profile_at : equation list -> nat -> masking -> marked -> profile
-
 type port = { source : nat; index : nat; target : nat }
 
 val member : nat -> nat list -> bool
 
 val following : port list -> nat list -> nat -> nat list
+
+val reaches : port list -> nat list -> nat -> nat -> bool
+
+val downstream : port list -> nat list -> nat -> nat list
+
+val return_region : port list -> nat list -> nat -> nat list
 
 val has_internal : port list -> nat list -> bool
 
@@ -723,188 +693,69 @@ val candidates : arena -> nat list -> (nat * nat) list
 
 val pick : arena -> nat list -> (nat * nat) option
 
-type frame = { hierarchies : row list table0; fixed_values : formula table0;
-               current_values : formula table0; stopped : tree table0;
-               return_to_entry : (nat -> tree) }
+type equation_algebra = { active : (__ -> nat list);
+                          exact_pin : (__ -> nat list -> __);
+                          to_exact : (__ -> nat list -> __ -> nat -> __ -> __);
+                          from_exact : (__ -> nat list -> __ -> nat -> __ ->
+                                       __);
+                          local_rule : (__ -> nat -> __ -> (port -> __ -> __
+                                       -> __) -> __);
+                          unfold_solution : (__ -> nat -> __ -> __ -> __);
+                          coinvariant_pin : (__ -> nat -> nat -> __);
+                          coin_identity : (__ -> nat -> nat -> __ -> __);
+                          coin_boundary : (__ -> nat -> nat -> nat -> __ -> __
+                                          -> __ -> __);
+                          coin_coinduction : (__ -> nat -> nat -> __ -> __ ->
+                                             __) }
 
-val frame_solution : row list table0 -> formula table0 -> (nat * formula) list
+type pins = __
 
-val initial_frame : row list table0 -> frame
+type goal = __
 
-type change = { changed : frame; down : (nat -> tree); up : (nat -> tree) }
+type rhs0 = __
 
-val same : frame -> change
+val to_exact :
+  arena -> equation_algebra -> pins -> nat list -> nat -> goal -> goal
 
-val new_vertices : port list -> nat list -> nat list -> nat list
+val from_exact :
+  arena -> equation_algebra -> pins -> nat list -> nat -> goal -> goal
 
-val reachable_set : nat -> port list -> nat list -> nat list -> nat list
+val local_rule :
+  arena -> equation_algebra -> pins -> nat -> (port -> __ -> __ -> goal) ->
+  rhs0
 
-val reach_from : port list -> nat list -> nat -> nat list
+val unfold_solution : arena -> equation_algebra -> pins -> nat -> rhs0 -> goal
 
-val returning : port list -> nat list -> nat -> nat list
+val coin_identity : arena -> equation_algebra -> pins -> nat -> nat -> goal
 
-val slots_at : (nat -> nat list) -> (nat -> nat -> nat) -> nat -> nat list
+val coin_boundary :
+  arena -> equation_algebra -> pins -> nat -> nat -> nat -> goal -> goal
 
-val sequent_at :
-  (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat -> formula list
+val coin_coinduction :
+  arena -> equation_algebra -> pins -> nat -> nat -> rhs0 -> goal
 
-val by_role : frame -> nat -> row list
-
-val row_at : (nat -> nat -> nat) -> frame -> nat -> nat -> row
-
-val output : arena -> nat -> port list
-
-val cast :
-  (nat -> nat list) -> (nat -> nat -> nat) -> nat -> frame -> frame -> (nat ->
-  tree) -> tree -> tree
-
-val pin_vertices :
-  (nat -> nat list) -> (nat -> nat -> nat) -> nat list -> frame ->
-  ((nat * nat) * formula) option -> (nat -> tree) -> change
-
-val pin_vertex :
-  (nat -> nat list) -> (nat -> nat -> nat) -> frame -> nat -> (nat * formula)
-  option -> tree -> change
-
-val move_first : (nat -> nat -> nat) -> frame -> nat -> nat -> change
-
-val replay_local :
-  (nat -> formula table0 -> (nat -> tree) -> (nat -> tree) -> tree) -> frame
-  -> nat -> tree table0 -> tree
-
-val fold_rows :
-  (nat -> nat list) -> (nat -> nat -> nat) -> frame -> frame -> nat -> (nat ->
-  bool) -> (nat -> tree) -> tree -> tree
-
-val premise_proofs : arena -> (nat -> tree) -> nat -> (nat * tree) list
+type boundary = port -> __ -> __ -> __ -> goal
 
 val build :
-  arena -> (nat -> nat list) -> (nat -> nat -> nat) -> (nat -> formula table0
-  -> (nat -> tree) -> (nat -> tree) -> tree) -> nat -> frame -> nat list ->
-  nat -> tree
+  arena -> equation_algebra -> nat -> pins -> nat -> boundary -> goal
 
-type group = { role : nat; origin_profile : nat; profile_state : nat }
-
-val group_dec : group -> group -> bool
-
-type vertex = { negative : nat; positive : group list }
-
-val vertex_dec : vertex -> vertex -> bool
-
-type transfer_input = { graph : system; prior : masking;
-                        next_binder : formula; assignment : formula;
-                        plus_profile : profile; minus_profile : profile;
-                        body_profiles : profile table0 }
+val compile : arena -> equation_algebra -> pins -> nat -> boundary -> goal
 
 val is_greatest : formula -> bool
-
-val extended : transfer_input -> (formula * formula) list
-
-val by_track : transfer_input -> nat -> profile
-
-val uses_prior : transfer_input -> group -> bool
-
-val group_mask : transfer_input -> group -> masking
-
-val group_mark : transfer_input -> group -> marked
-
-val neg_mark : transfer_input -> vertex -> marked
-
-val group_for : vertex -> nat -> group option
-
-val owner_group : transfer_input -> vertex -> group option
-
-val extend_pos : transfer_input -> nat -> group -> group list
-
-val fresh_colour : transfer_input -> group list -> nat
-
-val put_group : group -> group list -> group list
-
-val fresh_owner : transfer_input -> vertex -> nat option
-
-val successor : transfer_input -> vertex -> nat -> vertex * (nat * nat) option
-
-val outgoing : transfer_input -> vertex -> nat list
-
-val vertex_bits : transfer_input -> nat
-
-val vertices : transfer_input -> vertex list
-
-val dims : vertex -> nat list
-
-val rank_at : transfer_input -> vertex -> nat -> nat
-
-val prior_choice : transfer_input -> vertex -> nat -> masking * marked
 
 val compare_slots : (formula * tree) list -> formula list
 
 val pair_slots : (formula * tree) list -> tree
 
-val transfer_leaf : transfer_input -> vertex -> tree -> tree
-
-val through :
-  transfer_input -> vertex list -> nat -> nat -> vertex * (nat * nat) option
-
-val edge_to : transfer_input -> vertex list -> nat -> nat -> nat
-
-val birth_at :
-  transfer_input -> vertex list -> nat -> nat -> (nat * nat) option
-
-val continuing : transfer_input -> vertex list -> nat -> nat -> nat -> bool
-
-val decorated_row : transfer_input -> vertex list -> nat -> nat -> row
-
-val systems : transfer_input -> vertex list -> (nat * row list) list
-
-val arena_ports : transfer_input -> vertex list -> port list
-
-val transfer_arena : transfer_input -> vertex list -> arena
-
-val positive_profiles : transfer_input -> (nat * profile) list
-
-val stride : transfer_input -> nat
-
-val track_key : transfer_input -> nat -> nat -> nat
-
-val project : transfer_input -> vertex list -> nat -> nat -> nat
-
-val projection : transfer_input -> vertex list -> nat -> nat -> nat
-
-val original_rows : transfer_input -> vertex list -> nat -> row list
-
-val compare_copy :
-  transfer_input -> vertex list -> nat -> tree table0 * tree table0
-
-val transfer_local :
-  transfer_input -> vertex list -> tree -> (nat -> tree) -> formula table0 ->
-  (nat -> nat -> tree) -> nat -> formula table0 -> (nat -> tree) -> (nat ->
-  tree) -> tree
-
-val replay_transfer :
-  transfer_input -> vertex list -> tree -> (nat -> tree) -> tree
-
-val transfer :
-  equation list -> nat -> (formula * formula) list -> formula -> formula ->
-  marked -> tree -> (nat -> tree) -> tree
-
 val terminal_step : equation list -> masking -> marked -> tree
-
-val terminal_bound : equation list -> nat -> masking -> marked -> tree
 
 val one : tree
 
 val full_step : equation list -> marked -> tree
 
-val full_bound : equation list -> profile -> tree
-
 val raw_mono :
   equation list -> (formula * formula) list -> formula -> formula -> formula
   -> marked -> tree -> tree
-
-val upper_bound :
-  equation list -> nat -> formula list -> masking -> marked -> tree
-
-val compile_cutfree_raw : equation list -> nat -> tree
 
 val cut_formulas : equation list -> formula list
 
@@ -992,10 +843,874 @@ val finite_fold : equation list -> nat -> tree option
 
 val endsequent : equation list -> nat -> sequent
 
-val manuscript_candidate : equation list -> nat -> tree option
+val discover : ('a1 -> 'a1 -> bool) -> ('a1 -> 'a1 list) -> 'a1 -> 'a1 list
 
-val checked_tree : sequent -> tree -> tree option
+val step_decoration :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  nat -> decoration
 
-val manuscript_convert : equation list -> nat -> tree option
+val live_ports : equation list -> decoration -> nat list
 
-val compile_accepted : equation list -> nat -> tree option
+val decoration_successors :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  decoration list
+
+val profile_states :
+  system -> nat -> masking -> (letter -> monitor -> monitor) -> marked ->
+  monitor -> decoration list
+
+type discovered_profile =
+  decoration list
+  (* singleton inductive, whose constructor was Build_discovered_profile *)
+
+val discover_profile :
+  system -> nat -> masking -> (letter -> monitor -> monitor) -> marked ->
+  monitor -> discovered_profile
+
+val profile_key :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> decoration -> nat
+
+val profile_child :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> decoration -> nat -> expr
+
+val profile_row :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> nat -> row
+
+val profile_rows :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> row list
+
+val compiled_profile_value :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> formula
+
+type arrow0 = tree
+
+type arrows = nat -> arrow0
+
+val arrow_id : formula -> arrow0
+
+val arrow_trans : formula -> formula -> formula -> arrow0 -> arrow0 -> arrow0
+
+val arrows_id : formula table0 -> arrows
+
+val arrows_trans :
+  formula table0 -> formula table0 -> formula table0 -> arrows -> arrows ->
+  arrows
+
+val arrows_cons :
+  nat -> formula -> formula -> formula table0 -> formula table0 -> arrow0 ->
+  arrows -> arrows
+
+val arrow_expression :
+  expr -> formula table0 -> formula table0 -> arrows -> arrow0
+
+val arrow_unfold : row list -> formula table0 -> row -> arrow0 * arrow0
+
+val arrow_bound : row -> row list -> formula table0 -> formula -> __ -> __
+
+type row_comparison =
+  row -> row -> __ -> __ -> __ -> formula table0 -> __ -> arrow0
+
+val compare_solutions :
+  row list -> row list -> formula table0 -> formula table0 -> arrows ->
+  row_comparison -> arrows
+
+val identical_row_comparison :
+  row list -> row -> row -> formula table0 -> arrow0
+
+val map_solution_parameters :
+  row list -> formula table0 -> formula table0 -> arrows -> arrows
+
+type derivation = tree
+
+val exchange_derivation :
+  formula list -> formula list -> derivation -> derivation
+
+val rewrite_derivation :
+  formula -> formula -> formula list -> arrow0 -> derivation -> derivation
+
+val rewrite_derivations :
+  'a1 list -> ('a1 -> formula) -> ('a1 -> formula) -> formula list -> ('a1 ->
+  __ -> arrow0) -> derivation -> derivation
+
+val constant_parameters :
+  row list -> (nat * formula) list -> (nat * formula) list
+
+val coinduction_at_head :
+  row -> row list -> formula table0 -> sequent -> derivation -> derivation
+
+val fix_row : nat -> formula -> row -> row
+
+val fix_rows : nat -> formula -> row list -> row list
+
+val compare_fixed_rows :
+  row list -> formula table0 -> nat -> formula -> formula -> arrow0 -> arrows
+
+type equivalence = arrows * arrows
+
+val freeze_solution : row list -> formula table0 -> nat -> equivalence
+
+val freeze_many_at :
+  nat list -> formula table0 -> row list -> formula table0 -> equivalence ->
+  equivalence
+
+val freeze_many_solution :
+  nat list -> row list -> formula table0 -> equivalence
+
+type directed = tree
+
+val directed_id : bool -> formula -> directed
+
+val directed_trans :
+  bool -> formula -> formula -> formula -> directed -> directed -> directed
+
+type directedValues = nat -> directed
+
+val directed_params :
+  bool -> row list -> formula table0 -> formula table0 -> directedValues ->
+  directedValues
+
+val directed_expression :
+  bool -> expr -> formula table0 -> formula table0 -> directedValues ->
+  directed
+
+val directed_unfold : bool -> row list -> formula table0 -> row -> directed
+
+val tabulate : nat list -> (nat -> formula) -> (nat * formula) list
+
+val simultaneous_bound :
+  bool -> row list -> row list -> formula table0 -> (nat -> formula) -> (row
+  -> __ -> directed) -> nat -> directed
+
+val full_profile : system -> nat -> discovered_profile
+
+val full_env :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> (nat * formula) list
+
+val full_profile_bound : system -> nat -> arrow0
+
+val marked_at : marked -> nat -> bool
+
+val terminal_profile :
+  system -> nat -> masking -> marked -> discovered_profile
+
+val terminal_candidate :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> nat -> formula
+
+val terminal_candidates :
+  equation list -> masking -> (letter -> monitor -> monitor) -> decoration ->
+  discovered_profile -> (nat * formula) list
+
+val terminal_profile_bound : system -> nat -> masking -> marked -> arrow0
+
+type transfer_witnesses =
+  masking -> formula -> formula list -> formula -> marked -> __ -> __ -> __ ->
+  arrow0 -> (nat -> __ -> arrow0) -> arrow0
+
+type upper_terminal = masking -> marked -> __ -> __ -> __ -> arrow0
+
+val arrow_join :
+  'a1 list -> ('a1 -> formula) -> formula -> ('a1 -> __ -> arrow0) -> arrow0
+
+val arrow_join_entry : formula list -> nat -> formula -> arrow0
+
+val arrow_mask :
+  system -> nat -> masking -> formula -> marked -> formula -> formula ->
+  arrow0 -> arrow0
+
+val arrow_nu : formula -> formula -> arrow0 -> arrow0
+
+val arrow_body : formula -> formula -> formula -> arrow0 -> arrow0
+
+val build_upper :
+  system -> nat -> (masking -> marked -> formula) -> upper_terminal ->
+  transfer_witnesses -> formula list -> masking -> marked -> arrow0
+
+val derive_par :
+  formula -> formula -> formula list -> derivation -> derivation
+
+val derive_bot : sequent -> derivation -> derivation
+
+val tensor_derivation :
+  formula -> formula -> formula list -> formula list -> derivation ->
+  derivation -> derivation
+
+val with_derivation :
+  formula -> formula -> formula list -> derivation -> derivation -> derivation
+
+val merge_pars :
+  'a1 list -> ('a1 -> formula) -> ('a1 -> formula) -> formula list ->
+  derivation -> derivation
+
+val port_tensor :
+  'a1 list -> formula -> formula -> ('a1 -> formula) -> ('a1 -> formula) ->
+  derivation -> derivation -> derivation
+
+val left_injection : formula -> formula -> arrow0
+
+val right_injection : formula -> formula -> arrow0
+
+val port_with :
+  'a1 list -> formula -> formula -> ('a1 -> formula) -> ('a1 -> formula) ->
+  derivation -> derivation -> derivation
+
+val port_birth :
+  formula -> formula -> formula -> formula list -> arrow0 -> derivation ->
+  derivation
+
+val port_blocked :
+  formula -> formula -> formula -> formula list -> derivation -> derivation
+
+val pack_derivation : formula list -> formula list -> derivation -> derivation
+
+val identity_slots : sequent -> derivation
+
+val partition_slots : (nat -> nat option) -> nat list -> nat -> nat list
+
+val rewrite_partition :
+  nat list -> (nat -> nat list) -> (nat -> formula) -> (nat -> nat -> formula)
+  -> formula list -> (nat -> nat -> __ -> __ -> arrow0) -> derivation ->
+  derivation
+
+val pack_groups : sequent list -> formula list -> derivation -> derivation
+
+val port_leaf :
+  nat list -> nat list -> (nat -> nat option) -> (nat -> formula) -> (nat ->
+  nat -> formula) -> (nat -> nat -> __ -> __ -> arrow0) -> derivation
+
+val pad_roles :
+  'a1 list -> ('a1 -> bool) -> ('a1 -> formula) -> formula list -> derivation
+  -> derivation
+
+val all_blocked : equation list -> masking -> bool
+
+val test_mode : equation list -> nat -> masking -> marked -> bool option
+
+val active_test : equation list -> masking -> marked -> buchi
+
+val profile_seed : equation list -> nat -> masking -> marked -> monitor
+
+val profile_advance :
+  equation list -> nat -> masking -> marked -> letter -> monitor -> monitor
+
+val legal_mark_dec : equation list -> marked -> bool
+
+val simulation_profile :
+  system -> nat -> masking -> marked -> discovered_profile
+
+val simulation_value : system -> nat -> masking -> marked -> formula
+
+val simulation_terminal : system -> nat -> masking -> marked -> arrow0
+
+val simulation_full : system -> nat -> arrow0
+
+val assemble_witness : system -> nat -> transfer_witnesses -> derivation
+
+type profile_chart = { chart_mask : masking; chart_start : marked;
+                       chart_seed : monitor;
+                       chart_transition : (letter -> monitor -> monitor);
+                       chart_data : discovered_profile }
+
+val chart_vertices : system -> profile_chart -> decoration list
+
+val chart_count : system -> profile_chart -> nat
+
+val chart_state : system -> profile_chart -> nat -> decoration
+
+val chart_mark : system -> profile_chart -> nat -> marked
+
+val chart_go : system -> profile_chart -> nat -> nat -> nat
+
+val chart_rows : system -> profile_chart -> row list
+
+val chart_value : system -> profile_chart -> nat -> formula
+
+val chart_colour : system -> profile_chart -> nat -> nat
+
+val make_chart : system -> nat -> masking -> marked -> profile_chart
+
+val comparison_origins : equation list -> formula -> nat list
+
+val origin_policy : masking -> formula -> formula -> nat -> masking
+
+val make_origin_chart :
+  system -> nat -> masking -> formula -> formula -> marked -> nat ->
+  profile_chart
+
+val colour_at : nat option list -> nat -> nat option
+
+val pool : nat -> nat list
+
+val colours_used : nat option list -> nat list
+
+val available : nat -> nat option list -> nat option
+
+val inherited_colour :
+  equation -> nat -> nat option list -> (nat -> nat -> bool) -> nat -> nat
+  option
+
+val inherit_vector :
+  equation -> nat -> nat -> nat option list -> (nat -> nat -> bool) -> nat
+  option list
+
+val add_newborn :
+  nat -> nat option list -> bool -> nat option list * nat option
+
+val node_of : equation list -> marked -> equation
+
+val next_site : equation list -> marked -> nat -> nat
+
+val next_width : equation list -> marked -> nat -> nat
+
+val new_stop :
+  equation list -> masking -> formula -> formula -> marked -> (nat -> bool) ->
+  nat -> nat -> bool
+
+val crosses_here :
+  equation list -> formula -> marked -> nat option list -> (nat -> bool) ->
+  bool
+
+val new_vector :
+  equation list -> masking -> formula -> formula -> marked -> nat -> nat
+  option list -> (nat -> bool) -> nat option list
+
+val advance_colours :
+  equation list -> masking -> formula -> formula -> marked -> nat -> nat
+  option list -> (nat -> bool) -> nat option list * nat option
+
+type comparison_setup = { before_mask : masking; introduced : formula;
+                          proposed : formula; entry_mark : marked;
+                          negative_chart : profile_chart;
+                          positive_chart : (nat -> profile_chart) }
+
+val make_setup :
+  system -> nat -> masking -> formula -> formula -> marked -> comparison_setup
+
+type tagged_state = { neg_index : nat; colours : nat option list;
+                      tracks : (nat * nat) table0 }
+
+val tagged_state_dec : tagged_state -> tagged_state -> bool
+
+val track_table : nat list -> (nat -> nat * nat) -> (nat * (nat * nat)) list
+
+val track_at : tagged_state -> nat -> nat * nat
+
+val track_origin : tagged_state -> nat -> nat
+
+val track_index : tagged_state -> nat -> nat
+
+val positive_names : equation list -> tagged_state -> nat list
+
+val tags_from : equation list -> marked -> nat option list
+
+val left_mark : system -> comparison_setup -> tagged_state -> marked
+
+val right_chart :
+  system -> comparison_setup -> tagged_state -> nat -> profile_chart
+
+val right_mark : system -> comparison_setup -> tagged_state -> nat -> marked
+
+val follows_old : system -> comparison_setup -> tagged_state -> nat -> bool
+
+val compare_ports : system -> comparison_setup -> tagged_state -> nat list
+
+val state_entry : system -> comparison_setup -> tagged_state
+
+val steps_tags :
+  system -> comparison_setup -> tagged_state -> nat -> nat option list * nat
+  option
+
+val advanced_left : system -> comparison_setup -> tagged_state -> nat -> nat
+
+val born_colour :
+  system -> comparison_setup -> tagged_state -> nat -> nat -> bool
+
+val next_track :
+  system -> comparison_setup -> tagged_state -> nat -> nat -> nat * nat
+
+val advanced_state :
+  system -> comparison_setup -> tagged_state -> nat -> tagged_state
+
+val compare_successors :
+  system -> comparison_setup -> tagged_state -> tagged_state list
+
+val indexed_comparison :
+  system -> comparison_setup -> nat -> tagged_state list
+
+val refine_rank : nat -> nat -> nat -> nat
+
+val refined_arena : nat -> arena -> arena
+
+val formula_index : formula -> formula list -> nat
+
+val aggregate : bool -> formula list -> formula
+
+val aggregate_member : bool -> formula -> formula list -> directed
+
+val map_members : 'a1 list -> ('a1 -> __ -> 'a2) -> 'a2 list
+
+val aggregate_bound :
+  bool -> formula -> formula list -> (formula -> __ -> directed) -> directed
+
+type projected = nat -> directed
+
+val project_expression :
+  bool -> (nat -> nat) -> expr -> formula table0 -> formula table0 ->
+  projected -> directed
+
+type copyEquivalence = projected * projected
+
+type copied_block = { original_block : row list; duplicate_block : row list;
+                      greatest_block : bool }
+
+val fibre_values :
+  (nat -> nat) -> row list -> formula table0 -> nat -> formula list
+
+val in_image : ('a1 -> formula) -> 'a1 list -> formula -> 'a1
+
+val directed_flip : bool -> formula -> formula -> directed -> directed
+
+val copy_direction :
+  bool -> (nat -> nat) -> formula table0 -> formula table0 -> copyEquivalence
+  -> projected
+
+val both_directions :
+  bool -> (nat -> nat) -> formula table0 -> formula table0 -> projected ->
+  projected -> copyEquivalence
+
+val directed_tabulate :
+  bool -> nat list -> (nat -> formula) -> (nat -> formula) -> formula table0
+  -> (nat -> __ -> directed) -> directedValues
+
+val copy_block_solutions :
+  (nat -> nat) -> copied_block -> row list -> row list -> formula table0 ->
+  formula table0 -> (formula table0 -> formula table0 -> __ -> __ -> __ ->
+  copyEquivalence) -> copyEquivalence
+
+val original_rows : (nat -> nat) -> copied_block list -> row list
+
+val duplicate_rows : (nat -> nat) -> copied_block list -> row list
+
+val copy_solutions :
+  (nat -> nat) -> copied_block list -> formula table0 -> formula table0 ->
+  copyEquivalence
+
+type arena_rows = { arena_nodes : nat list; role_rows : (nat -> row list) }
+
+val coordinates : arena -> nat -> nat list
+
+val base_value : arena -> arena_rows -> nat -> nat -> formula
+
+val base_row : arena -> arena_rows -> nat -> nat -> row
+
+val replace_inactive : nat list -> (nat -> formula) -> row -> row
+
+val systems_at :
+  arena -> arena_rows -> nat list -> (nat -> nat -> formula) -> nat -> row
+  list
+
+val values_at :
+  arena -> arena_rows -> nat list -> (nat -> nat -> formula) -> nat ->
+  (nat * formula) list
+
+type frame = { active_nodes : nat list;
+               stopped_formula : (nat -> nat -> formula);
+               recover : (nat -> nat -> arrow0 option) }
+
+val matrix : arena -> arena_rows -> frame -> nat -> row list
+
+val current : arena -> arena_rows -> frame -> nat -> (nat * formula) list
+
+val component : arena -> arena_rows -> frame -> nat -> nat -> formula
+
+type proof_at = derivation
+
+val row_output :
+  arena -> arena_rows -> (nat -> formula table0) -> nat -> nat -> formula
+
+type local_goal = derivation
+
+val frozen_nodes : arena -> arena_rows -> frame -> nat list -> nat list
+
+val exact_constants :
+  arena -> arena_rows -> frame -> nat list -> nat -> nat -> formula
+
+val exact_comparison :
+  arena -> arena_rows -> frame -> nat list -> nat -> equivalence
+
+val included : nat list -> nat list -> bool
+
+val exact_recover :
+  arena -> arena_rows -> frame -> nat list -> nat -> nat -> arrow0 option
+
+val stop_exact : arena -> arena_rows -> frame -> nat list -> frame
+
+val from_exact_frame :
+  arena -> arena_rows -> frame -> nat list -> nat -> proof_at -> proof_at
+
+val to_exact_frame :
+  arena -> arena_rows -> frame -> nat list -> nat -> proof_at -> proof_at
+
+type port_rule =
+  nat -> __ -> (nat -> formula table0) -> __ -> (port -> __ -> __ ->
+  derivation) -> (port -> nat -> __ -> __ -> __ -> __ -> arrow0) -> local_goal
+
+val local_frame :
+  arena -> arena_rows -> port_rule -> frame -> nat -> (port -> __ -> __ ->
+  proof_at) -> local_goal
+
+val fold_component : arena -> arena_rows -> frame -> nat -> nat -> arrow0
+
+val active_unfold :
+  arena -> arena_rows -> frame -> nat -> local_goal -> proof_at
+
+val initial_constants : nat -> nat -> formula
+
+val initial_recovery : arena -> arena_rows -> nat -> nat -> arrow0
+
+val initial_rows_frame : arena -> arena_rows -> frame
+
+val context_except :
+  arena -> arena_rows -> frame -> nat -> nat -> formula list
+
+val coinvariant : arena -> arena_rows -> frame -> nat -> nat -> formula
+
+val coin_constants :
+  arena -> arena_rows -> frame -> nat -> nat -> nat -> nat -> formula
+
+val coin_recover :
+  arena -> arena_rows -> frame -> nat -> nat -> nat -> nat -> arrow0 option
+
+val stop_coin : arena -> arena_rows -> frame -> nat -> nat -> frame
+
+val coin_identity_frame :
+  arena -> arena_rows -> frame -> nat -> nat -> proof_at
+
+val coin_boundary_frame :
+  arena -> arena_rows -> frame -> nat -> nat -> nat -> proof_at -> proof_at
+
+type row_position = { before_row : row list; chosen_row : row;
+                      after_row : row list }
+
+val choose_row : nat -> row list -> row_position
+
+val fold_other_after_coin :
+  arena -> arena_rows -> frame -> nat -> nat -> nat -> arrow0
+
+val finish_coin :
+  arena -> arena_rows -> frame -> nat -> nat -> local_goal -> proof_at
+
+val witness_algebra : arena -> arena_rows -> port_rule -> equation_algebra
+
+val replay_witness : arena -> arena_rows -> port_rule -> nat -> proof_at
+
+val pair_nat_dec : (nat * nat) -> (nat * nat) -> bool
+
+type comparison_graph =
+  tagged_state list
+  (* singleton inductive, whose constructor was CompareGraph *)
+
+val make_comparison_graph :
+  system -> comparison_setup -> nat -> comparison_graph
+
+val vertex_names : system -> comparison_setup -> comparison_graph -> nat list
+
+val at_vertex :
+  system -> comparison_setup -> comparison_graph -> nat -> tagged_state
+
+val vertex_key :
+  system -> comparison_setup -> comparison_graph -> tagged_state -> nat
+
+val role_pairs : system -> comparison_setup -> (nat * nat) list
+
+val role_names : system -> comparison_setup -> nat list
+
+val role_pair : system -> comparison_setup -> nat -> nat * nat
+
+val pair_key : system -> comparison_setup -> (nat * nat) -> nat
+
+val positive_key :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat
+
+val move_target :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat
+
+val numbered_ports :
+  system -> comparison_setup -> comparison_graph -> port list
+
+val role_present :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> bool
+
+val role_continue :
+  system -> comparison_setup -> comparison_graph -> nat -> port -> bool
+
+val canonical_chart : system -> comparison_setup -> nat -> profile_chart
+
+val canonical_index :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat
+
+val unrefined_priority :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat
+
+val comparison_arena : system -> comparison_setup -> comparison_graph -> arena
+
+val strict_arena : system -> comparison_setup -> comparison_graph -> arena
+
+val edge_for :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> port
+
+val row_operand :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat -> expr
+
+val row_projection :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat
+
+val at_rank : nat -> row list -> row list
+
+val key_copy : nat -> (nat -> nat) -> (nat -> expr) -> nat -> row
+
+val allowed : (nat -> nat) -> (nat -> bool) -> nat -> nat -> bool
+
+val copies_of :
+  nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> nat -> row list
+
+val copies_on :
+  nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> nat list -> row
+  list
+
+val all_copied :
+  nat -> nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list
+
+val copy_bucket :
+  nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list -> (nat ->
+  nat) -> nat -> copied_block
+
+val compare_grouped_copy :
+  nat -> nat -> (nat -> nat) -> (nat -> bool) -> (nat -> expr) -> row list ->
+  (nat -> nat) -> copyEquivalence
+
+val dual_row : row -> row
+
+val source_rows : system -> comparison_setup -> nat -> row list
+
+val role_width : system -> comparison_setup -> comparison_graph -> nat
+
+val priority_cap : system -> comparison_setup -> nat -> nat
+
+val rhs_base :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> expr
+
+val rhs_copy :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> expr
+
+val keep_row :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> bool
+
+val copied_role_rows :
+  system -> comparison_setup -> comparison_graph -> nat -> row list
+
+val compare_role :
+  system -> comparison_setup -> comparison_graph -> nat -> nat ->
+  copyEquivalence
+
+val row_arena_data :
+  system -> comparison_setup -> comparison_graph -> nat -> arena_rows
+
+val true_chart_value :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> formula
+
+val base_to_chart :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat ->
+  arrow0
+
+val sides_at :
+  system -> comparison_setup -> comparison_graph -> nat -> nat list
+
+val roles_at :
+  system -> comparison_setup -> comparison_graph -> nat -> nat list
+
+val vals_at : (nat -> formula table0) -> nat -> nat -> formula
+
+val kept_input :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat -> bool
+
+val no_fresh :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat -> bool
+
+val left_piece :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat -> formula
+
+val right_piece :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat -> nat -> formula
+
+val fresh_piece :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat -> formula list
+
+type premise_at = derivation
+
+val padded_premise :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> nat -> premise_at -> derivation
+
+val orient_formula : bool -> formula -> formula
+
+val scalar_rhs :
+  equation list -> masking -> marked -> bool -> (nat -> formula) -> formula
+
+val colour_dec : nat option -> nat option -> bool
+
+val minus_colour : nat option -> nat option list -> nat option list
+
+val binary_parts :
+  bool -> nat option -> (nat option -> formula) -> (nat option -> formula) ->
+  nat option -> formula
+
+val assemble_binary :
+  bool -> nat option -> nat option list -> (nat option -> formula) -> (nat
+  option -> formula) -> derivation -> derivation -> derivation
+
+val atom_roles :
+  system -> comparison_setup -> comparison_graph -> nat -> nat option list
+
+val sequent_part :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat -> nat option -> formula
+
+val mark_part :
+  system -> comparison_setup -> comparison_graph -> nat -> nat option ->
+  marked
+
+val mask_part :
+  system -> comparison_setup -> comparison_graph -> nat -> nat option ->
+  masking
+
+val minus_part : nat option -> bool
+
+val marked_head :
+  system -> comparison_setup -> comparison_graph -> nat -> nat option
+
+val shape_at :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat option -> formula
+
+type shape_proof = derivation
+
+val shape_to_goal :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> shape_proof -> local_goal
+
+val slot_mask_witness :
+  masking -> formula -> formula -> formula -> arrow0 -> arrow0
+
+val left_at : system -> comparison_setup -> comparison_graph -> nat -> marked
+
+val equation_for :
+  system -> comparison_setup -> comparison_graph -> nat -> equation
+
+val rule_for : system -> comparison_setup -> comparison_graph -> nat -> crule
+
+type premise_family = nat -> __ -> premise_at
+
+type colour_premise = derivation
+
+val arrange_premise :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> nat -> premise_family -> colour_premise
+
+val no_birth_premise :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> nat -> premise_family -> derivation
+
+val empty_shape :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> shape_proof
+
+val binary_shape :
+  system -> comparison_setup -> comparison_graph -> nat -> bool -> (nat ->
+  formula table0) -> nat -> premise_family -> shape_proof
+
+val unary_shape :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> premise_family -> shape_proof
+
+val leaf_shape :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> arrow0 -> shape_proof
+
+type reverse_input = port -> nat -> __ -> __ -> __ -> __ -> arrow0
+
+type birth_proofs = nat -> __ -> arrow0
+
+val side_rest :
+  system -> comparison_setup -> comparison_graph -> nat -> nat -> nat option
+  list
+
+val focus_premise :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> nat -> premise_family -> derivation
+
+val finish_focus :
+  system -> comparison_setup -> comparison_graph -> (nat -> formula table0) ->
+  nat -> nat -> formula -> formula -> derivation -> shape_proof
+
+val unchanged_fix :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> premise_family -> shape_proof
+
+val recover_birth :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> nat -> reverse_input -> birth_proofs -> arrow0
+
+val fix_shape :
+  system -> comparison_setup -> comparison_graph -> nat -> (nat -> formula
+  table0) -> nat -> premise_family -> reverse_input -> birth_proofs ->
+  shape_proof
+
+val comparison_local :
+  system -> comparison_setup -> comparison_graph -> nat -> arrow0 ->
+  birth_proofs -> nat -> (nat -> formula table0) -> (port -> __ -> __ ->
+  derivation) -> (port -> nat -> __ -> __ -> __ -> __ -> arrow0) -> local_goal
+
+val replay_checked :
+  system -> comparison_setup -> comparison_graph -> nat -> arrow0 ->
+  birth_proofs -> proof_at
+
+val comparison_from_replay :
+  system -> comparison_setup -> comparison_graph -> nat -> proof_at -> arrow0
+
+val configured :
+  system -> nat -> masking -> formula -> formula -> marked -> comparison_setup
+
+val comparison_on :
+  system -> nat -> masking -> formula -> formula -> marked -> comparison_graph
+
+val transfer_from_comparison :
+  system -> nat -> masking -> formula -> formula list -> formula -> marked ->
+  arrow0 -> (nat -> __ -> arrow0) -> arrow0
+
+val simulate_cutfree_binders : system -> nat -> tree
+
+val translate_acyclic : system -> nat -> tree
+
+val translate_cutfree : system -> nat -> tree
+
+val translate_with_normalization : system -> nat -> tree
+
+val translate_normalizing_with_monitor : system -> nat -> tree
+
+val translate_full_with_monitor : system -> nat -> tree
+
+val translate_by_replay : system -> nat -> tree
+
+val convert_on_verdict : system -> nat -> bool -> tree option
+
+val convert_full_checked : equation list -> nat -> tree option

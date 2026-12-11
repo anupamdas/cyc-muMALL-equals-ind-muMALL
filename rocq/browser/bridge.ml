@@ -97,9 +97,9 @@ let prepare input =
   else begin current := Some (sys,r); status "ready" "The equations passed the local and finite progress checks." end
 let with_graph f = match !current with Some (g,r) -> f g r | None -> error "no accepted graph"
 let convert () = with_graph (fun g r ->
-  match compile_accepted g r with
+  match convert_full_checked g r with
   | Some t -> result g r t
-  | None -> status "error" "The accepted equations did not yield a checked inductive proof.")
+  | None -> status "error" "The equations failed the progressiveness check.")
 let reply f x =
   let answer =
     try f x with
