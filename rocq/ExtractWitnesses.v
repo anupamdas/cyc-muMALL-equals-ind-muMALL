@@ -1,0 +1,4 @@
+From Coq Require Import Extraction ExtrOcamlBasic.
+Require Import Kernel WitnessExamples.
+Extraction Language OCaml.
+Extraction "generated/witnesses.ml" check mixed_pin_proofs.

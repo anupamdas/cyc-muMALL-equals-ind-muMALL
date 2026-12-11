@@ -90,3 +90,13 @@ Check directed_complete_from_profile_bounds.
 Print Assumptions directed_complete_from_profile_bounds.
 Check certified_directed_convert.
 Print Assumptions certified_directed_convert.
+
+Require Import WitnessEquations WitnessPin WitnessBlocks WitnessFinite.
+Check compare_solutions.
+Print Assumptions compare_solutions.
+Check freeze_many_solution.
+Print Assumptions freeze_many_solution.
+Check simultaneous_bound.
+Print Assumptions simultaneous_bound.
+Check discover.
+Print Assumptions discover.

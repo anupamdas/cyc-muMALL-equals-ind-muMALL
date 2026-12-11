@@ -3,16 +3,18 @@
 ROCQ ?= rocq
 BUILD := _build
 MODULES := Kernel Equations Focus Progress Edges Polynomial PolynomialEquations SideCycle SideProgress Compositional Enumeration Totality Orbit DDSRules PeriodWords PeriodicDDS RawSubformula SizeToDDS PeriodDecomposition PeriodRealization PeriodicCriterion Substitution MuFunctor FiniteFold FairSearch Omniscience OmniscienceTest OmniscienceThreads ClockBridge Converter PersistenceCompiler EquationTerms EquationEvidence DirectedExamples ProofBuild CompileEquations ProofBuildCorrect EquationSolverCorrect EquationBlockCorrect EquationPinCorrect ParityMonitor MarkedProfiles MaskSyntax MaskingSchedule ArenaReplay Transfer MaskingCompiler MaskingCorrect CutResource CutDischargeCorrect DirectedConversion SimulationAssembly CompilerExamples Audit Extract ExtractDirected
+WITNESSES := WitnessEquations WitnessPin WitnessBlocks WitnessFinite WitnessExamples
+MODULES := $(filter-out Audit Extract ExtractDirected,$(MODULES)) $(WITNESSES) Audit Extract ExtractDirected ExtractWitnesses
 SOURCES := $(addsuffix .v,$(MODULES))
 
-.PHONY: all check engine directed test clean
+.PHONY: all check engine directed witnesses test clean
 all: check engine
 check: $(BUILD)/checked
 $(BUILD)/checked: $(SOURCES) Makefile
 	mkdir -p $(BUILD)/generated
 	cp $(SOURCES) $(BUILD)/
 	cd $(BUILD) && set -e && for m in $(MODULES); do $(ROCQ) compile -w -deprecated-from-Coq $$m.v; done
-	cd $(BUILD) && rocqchk -silent $(filter-out Extract ExtractDirected,$(MODULES))
+	cd $(BUILD) && rocqchk -silent $(filter-out Extract ExtractDirected ExtractWitnesses,$(MODULES))
 	touch $@
 engine: $(BUILD)/checked browser/bridge.ml
 	mkdir -p extracted
@@ -26,7 +28,11 @@ directed: $(BUILD)/checked examples/run_directed.ml
 	cp examples/run_directed.ml $(BUILD)/generated/
 	cd $(BUILD)/generated && ocamlc -w -20 directed.mli directed.ml run_directed.ml -o run_directed
 	ocamlrun $(BUILD)/generated/run_directed
-test: all directed
+witnesses: $(BUILD)/checked examples/run_witnesses.ml
+	cp examples/run_witnesses.ml $(BUILD)/generated/
+	cd $(BUILD)/generated && ocamlc -w -20 witnesses.mli witnesses.ml run_witnesses.ml -o run_witnesses
+	ocamlrun $(BUILD)/generated/run_witnesses
+test: all directed witnesses
 	node --test tests/*.test.cjs
 clean:
 	rm -rf $(BUILD)
